@@ -35,6 +35,7 @@ use phantom_core::{
         },
         server::Server,
     },
+    stream::ReadyExt,
     warn,
 };
 use phantom_service::{Services, net::sending::QueueDepths};
@@ -338,7 +339,13 @@ async fn slow(services: &Services) -> Slow {
     // Not held across the scans: two scrapes racing both scan, which is
     // cheaper than making one wait for the other.
     let slow = Slow {
-        accounts: services.users.count().await,
+        // Remote users seen in rooms are kept in the same table.
+        accounts: services
+            .users
+            .stream()
+            .ready_filter(|user_id| services.server_state.user_is_local(user_id))
+            .count()
+            .await,
         active_accounts: services.users.list_local_users().count().await,
         rooms: services.rooms.metadata.iter_ids().count().await,
         queues: services.sending.db.queue_depths().await,
