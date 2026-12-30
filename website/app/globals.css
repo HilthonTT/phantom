@@ -5,19 +5,19 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
-  /* Matches hilthon.vercel.app: crimson on near-black. */
-  --color-ink-950: #020202;
-  --color-ink-900: #050505;
-  --color-ink-850: #0a0a0a;
-  --color-ink-800: #0d0d0d;
-  --color-ink-700: #1c1819;
-  --color-ink-600: #2c2627;
-  --color-mist-400: #858585;
-  --color-mist-300: #cccccc;
-  --color-mist-100: #f7f7f7;
+  /* The console's palette: crimson on near-black, with warm greys. Crimson
+     marks where you are and what to press, and nothing else. */
+  --color-ink-900: #0a0909;
+  --color-ink-850: #121010;
+  --color-ink-800: #1a1717;
+  --color-line: #262122;
+  --color-line-strong: #3a3334;
+  --color-mist-400: #9c9495;
+  --color-mist-300: #c3bcbd;
+  --color-mist-200: #dad5d6;
+  --color-mist-100: #f4f2f2;
   --color-signal: #f0193d;
-  --color-signal-soft: #ff4d67;
-  --color-signal-deep: #620e1c;
+  --color-signal-soft: #ff6b80;
   --color-warning: #f9b81f;
   --color-success: #2ecc70;
 }
@@ -28,56 +28,113 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
   background: var(--color-ink-900);
-  color: var(--color-mist-100);
+  color: var(--color-mist-200);
 }
 
 ::selection {
-  background: var(--color-signal);
-  color: var(--color-ink-900);
+  background: rgb(240 25 61 / 0.35);
 }
 
-/* Gradient text for headings. */
-.text-crimson {
-  background: linear-gradient(
-    100deg,
-    var(--color-signal-soft),
-    var(--color-signal) 55%,
-    #c4142f
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+:focus-visible {
+  outline: 2px solid var(--color-signal-soft);
+  outline-offset: 2px;
 }
 
-/* Faint grid behind the hero. */
-.bg-grid {
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, black, transparent);
+dialog input:focus-visible {
+  outline: none;
+}
+
+.prose {
+  --tw-prose-invert-body: var(--color-mist-200);
+  --tw-prose-invert-headings: #fff;
+  --tw-prose-invert-bold: #fff;
+  --tw-prose-invert-bullets: var(--color-mist-400);
+  --tw-prose-invert-counters: var(--color-mist-400);
+  --tw-prose-invert-hr: var(--color-line);
+  --tw-prose-invert-th-borders: var(--color-line-strong);
+  --tw-prose-invert-td-borders: var(--color-line);
+  line-height: 1.7;
+}
+
+.prose h1 {
+  font-size: 2.25rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  margin-bottom: 1rem;
+}
+
+/* The first paragraph says what the page is about. */
+.prose h1 + p {
+  color: var(--color-mist-300);
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+
+.prose h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin-top: 3rem;
+}
+
+.prose h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.prose .heading-link {
+  color: var(--color-mist-400);
+  font-weight: 400;
+  margin-left: 0.5rem;
+  opacity: 0;
+  text-decoration: none;
+}
+
+.prose .group\/heading:hover .heading-link,
+.prose .heading-link:focus-visible {
+  opacity: 1;
+}
+
+.prose a {
+  color: #fff;
+  font-weight: 500;
+  text-decoration-color: var(--color-signal);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.prose a:hover {
+  text-decoration-thickness: 2px;
 }
 
 /* Code blocks from rehype-pretty-code. */
 .prose pre {
-  background: var(--color-ink-950) !important;
-  border: 1px solid var(--color-ink-700);
-  border-radius: 0.75rem;
-  padding: 1rem 1.1rem;
-  font-size: 0.85rem;
-  line-height: 1.65;
+  background: var(--color-ink-850) !important;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  font-size: 0.84rem;
+  line-height: 1.7;
+  padding: 0.9rem 1.1rem;
 }
 
 .prose :not(pre) > code {
   background: var(--color-ink-800);
-  border: 1px solid var(--color-ink-700);
-  border-radius: 0.375rem;
-  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  color: var(--color-mist-100);
   font-weight: 500;
+  overflow-wrap: anywhere;
+  padding: 0.12rem 0.35rem;
 }
 
 .prose :not(pre) > code::before,
@@ -85,11 +142,21 @@ body {
   content: none;
 }
 
-.prose table {
-  font-size: 0.875rem;
+.prose .table-scroll {
+  margin: 1.5rem 0;
+  overflow-x: auto;
 }
 
-.prose h2,
-.prose h3 {
-  scroll-margin-top: 6rem;
+.prose table {
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.prose td,
+.prose th {
+  vertical-align: top;
+}
+
+.prose .callout p {
+  margin: 0;
 }
