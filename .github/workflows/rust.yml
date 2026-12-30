@@ -7,6 +7,7 @@ on:
     paths:
       - "crates/**"
       - "Cargo.*"
+      - ".cargo/**"
       - "rust-toolchain.toml"
       - "rustfmt.toml"
       - ".github/workflows/rust.yml"
