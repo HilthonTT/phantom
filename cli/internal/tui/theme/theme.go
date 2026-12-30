@@ -43,9 +43,15 @@ type Theme struct {
 	Heading lipgloss.Style
 	Title   lipgloss.Style
 
-	Cursor      lipgloss.Style
+	// Cursor is the mark on what the cursor is on where the background does
+	// not change; Bar is that mark on a selected row.
+	Cursor lipgloss.Style
+	Bar    lipgloss.Style
+
+	// RowSelected is the row under the cursor, and RowResting that row while
+	// another panel has the focus.
 	RowSelected lipgloss.Style
-	RowMarked   lipgloss.Style
+	RowResting  lipgloss.Style
 
 	ColumnHeader lipgloss.Style
 
@@ -55,11 +61,13 @@ type Theme struct {
 	StateHeld    lipgloss.Style
 
 	ModalTitle   lipgloss.Style
-	ModalConfirm lipgloss.Style
-	ModalCancel  lipgloss.Style
+	ModalButton  lipgloss.Style
+	ModalFocused lipgloss.Style
 	ModalHint    lipgloss.Style
 
 	Hotkey       lipgloss.Style
+	HintKey      lipgloss.Style
+	Hint         lipgloss.Style
 	PromptSigil  lipgloss.Style
 	PromptOK     lipgloss.Style
 	PromptFailed lipgloss.Style
@@ -72,14 +80,14 @@ func Crimson() Palette {
 		Canvas:  lipgloss.Color("#0a0a0a"),
 		Surface: lipgloss.Color("#0f0d0e"),
 		Raised:  lipgloss.Color("#171314"),
-		Sunken:  lipgloss.Color("#2a1a1d"),
+		Sunken:  lipgloss.Color("#33191e"),
 
-		Text:   lipgloss.Color("#cccccc"),
-		Muted:  lipgloss.Color("#858585"),
-		Faint:  lipgloss.Color("#4a4344"),
+		Text:   lipgloss.Color("#d6d1d2"),
+		Muted:  lipgloss.Color("#9c9495"),
+		Faint:  lipgloss.Color("#6f6667"),
 		Accent: lipgloss.Color("#f0193d"),
 
-		Border:       lipgloss.Color("#2c2627"),
+		Border:       lipgloss.Color("#3a3233"),
 		BorderActive: lipgloss.Color("#f0193d"),
 
 		Success: lipgloss.Color("#2ecc70"),
@@ -111,8 +119,9 @@ func New(p Palette) Theme {
 		Title:   on(p.BorderActive, p.Surface).Bold(true),
 
 		Cursor:      on(p.Accent, p.Surface),
-		RowSelected: on(p.Text, p.Sunken),
-		RowMarked:   on(p.Accent, p.Sunken),
+		Bar:         on(p.Accent, p.Sunken),
+		RowSelected: on(p.Heading, p.Sunken),
+		RowResting:  on(p.Text, p.Raised),
 
 		ColumnHeader: on(p.Faint, p.Surface).Bold(true),
 
@@ -122,11 +131,13 @@ func New(p Palette) Theme {
 		StateHeld:    on(p.Warning, p.Surface),
 
 		ModalTitle:   on(p.Heading, p.Raised).Bold(true),
-		ModalConfirm: on(p.Raised, p.Success).Bold(true),
-		ModalCancel:  on(p.Raised, p.Danger).Bold(true),
+		ModalButton:  on(p.Muted, p.Border),
+		ModalFocused: on(p.Heading, p.Accent).Bold(true),
 		ModalHint:    on(p.Muted, p.Raised),
 
 		Hotkey:       on(p.Hotkey, p.Raised),
+		HintKey:      on(p.Text, p.Canvas).Bold(true),
+		Hint:         on(p.Muted, p.Canvas),
 		PromptSigil:  on(p.Accent, p.Raised).Bold(true),
 		PromptOK:     on(p.Success, p.Raised),
 		PromptFailed: on(p.Danger, p.Raised),

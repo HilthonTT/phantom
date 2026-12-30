@@ -239,6 +239,8 @@ func (r *Renderer) shape(img *image.RGBA, ch rune, x, y int, fg, bg color.RGBA) 
 		hourglass(img, x, y, w, h, fg)
 	case '▀':
 		fill(img, image.Rect(x, y, x+w, y+h/2), fg)
+	case '▌':
+		fill(img, image.Rect(x, y, x+w/2, y+h), fg)
 	case '▄':
 		fill(img, image.Rect(x, y+h/2, x+w, y+h), fg)
 	default:

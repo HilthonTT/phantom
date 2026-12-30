@@ -10,12 +10,21 @@ const (
 	MinHeight = 24
 )
 
-const footerHeight = 8
+// The footer is a row of panels and, beneath it, the line of key hints.
+const (
+	panelsHeight = 6
+	hintsHeight  = 1
+	footerHeight = panelsHeight + hintsHeight
+)
 
 const (
 	tasksShare   = 38
 	summaryShare = 30
 	shareTotal   = 100
+
+	// wideTasksShare is the tasks' share while the inspector is shown, which
+	// says all the summary would.
+	wideTasksShare = 60
 )
 
 func (m Model) tooSmall() bool {
@@ -38,9 +47,9 @@ func (m *Model) resize(width, height int) {
 	m.room.SetSize(m.workspaceWidth(), mainHeight)
 
 	tasks, summary, conn := m.footerWidths()
-	m.taskbar.SetSize(tasks, footerHeight)
-	m.summary.SetSize(summary, footerHeight)
-	m.connection.SetSize(conn, footerHeight)
+	m.taskbar.SetSize(tasks, panelsHeight)
+	m.summary.SetSize(summary, panelsHeight)
+	m.connection.SetSize(conn, panelsHeight)
 }
 
 func (m Model) showInspector() bool { return m.width >= inspector.MinLayoutWidth }
@@ -55,6 +64,11 @@ func (m Model) workspaceWidth() int {
 }
 
 func (m Model) footerWidths() (tasks, summary, connection int) {
+	if m.showInspector() {
+		tasks = m.width * wideTasksShare / shareTotal
+		return tasks, 0, m.width - tasks
+	}
+
 	tasks = m.width * tasksShare / shareTotal
 	summary = m.width * summaryShare / shareTotal
 

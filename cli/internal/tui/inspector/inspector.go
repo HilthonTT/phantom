@@ -23,6 +23,6 @@ func New(t theme.Theme, g theme.Glyphs) Model {
 
 func (m *Model) SetHeight(h int) { m.height = h }
 
-const labelWidth = 13
+const labelWidth = 14
 
 func itoa(n int) string { return strconv.Itoa(n) }

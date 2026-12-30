@@ -270,7 +270,7 @@ func services() resource.Listing {
 		Sort: "build order",
 		Columns: []resource.Column{
 			{Title: "Service", Width: 24},
-			{Title: "State", Width: 9},
+			{Title: "State", Width: 9, State: true},
 			{Title: "Purpose", Flex: true},
 		},
 		Rows: rows,
@@ -464,7 +464,7 @@ func users() resource.Listing {
 		Columns: []resource.Column{
 			{Title: "User", Flex: true},
 			{Title: "Admin", Width: 7},
-			{Title: "State", Width: 12},
+			{Title: "State", Width: 12, State: true},
 			{Title: "Last seen", Width: 14, Right: true},
 		},
 		Rows: rows,
@@ -531,7 +531,7 @@ func federation() resource.Listing {
 		Sort: "status, then latency",
 		Columns: []resource.Column{
 			{Title: "Server", Flex: true},
-			{Title: "Status", Width: 12},
+			{Title: "Status", Width: 12, State: true},
 			{Title: "Latency", Width: 9, Right: true},
 			{Title: "Last contact", Width: 15, Right: true},
 		},
@@ -610,7 +610,7 @@ func tasks() resource.Listing {
 		Sort: "running first",
 		Columns: []resource.Column{
 			{Title: "Task", Flex: true},
-			{Title: "State", Width: 12},
+			{Title: "State", Width: 12, State: true},
 			{Title: "Started", Width: 10, Right: true},
 		},
 		Rows: rows,
@@ -652,7 +652,7 @@ func logs() resource.Listing {
 		Sort: "newest first",
 		Columns: []resource.Column{
 			{Title: "Time", Width: 10},
-			{Title: "Level", Width: 7},
+			{Title: "Level", Width: 7, State: true},
 			{Title: "Target", Width: 20},
 			{Title: "Message", Flex: true},
 		},

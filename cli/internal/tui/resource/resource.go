@@ -108,6 +108,9 @@ type Column struct {
 	Flex bool
 
 	Right bool
+
+	// State columns say what state a row is in, and take its colour.
+	State bool
 }
 
 type Row struct {
@@ -166,6 +169,8 @@ type Task struct {
 	// Cancellable is whether the server can still be asked to stop it.
 	Cancellable bool
 
+	// Progress is how much is done, from 0 to 1, or negative when nobody
+	// knows.
 	Progress float64
 
 	Note string

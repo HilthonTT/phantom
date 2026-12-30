@@ -196,7 +196,7 @@ func (r Room) listHeight() int { return max(r.height-2-headerLines, 1) }
 
 func (r Room) Render(focused bool) string {
 	p := panel.New(r.theme.PanelConfig(r.width, r.height, focused))
-	p.SetTitle("Room · " + r.title)
+	p.SetTitle("Room " + r.glyphs.Arrow + " " + r.title)
 	width := p.ContentWidth()
 
 	p.AddLine(r.summary(width))
@@ -321,7 +321,8 @@ func (r Room) lines(width int) []line {
 		selected := i == r.cursor[r.tab]
 
 		if selected {
-			out = append(out, line{r.theme.RowSelected.Render(r.row(item.Cells, width, r.glyphs.Cursor)), true})
+			text := panel.Pad(r.row(item.Cells, width, " "), width)
+			out = append(out, line{r.theme.Bar.Render(r.glyphs.Bar) + r.theme.RowSelected.Render(text[1:]), true})
 		} else {
 			out = append(out, line{r.theme.ForState(item.State).Render(r.row(item.Cells, width, " ")), false})
 		}

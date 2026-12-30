@@ -57,7 +57,7 @@ func Users(users []client.AdminUser, now time.Time) resource.Listing {
 		Columns: []resource.Column{
 			{Title: "User", Flex: true},
 			{Title: "Admin", Width: 7},
-			{Title: "State", Width: 12},
+			{Title: "State", Width: 12, State: true},
 			{Title: "Last seen", Width: 14, Right: true},
 		},
 		Rows: rows,
@@ -321,7 +321,7 @@ func Tasks(tasks []client.AdminTask, now time.Time) resource.Listing {
 		Sort: "newest first",
 		Columns: []resource.Column{
 			{Title: "Task", Flex: true},
-			{Title: "State", Width: 10},
+			{Title: "State", Width: 10, State: true},
 			{Title: "Updated", Width: 12, Right: true},
 		},
 		Rows: rows,
@@ -332,20 +332,12 @@ func Tasks(tasks []client.AdminTask, now time.Time) resource.Listing {
 func Taskbar(tasks []client.AdminTask) []resource.Task {
 	out := make([]resource.Task, 0, len(tasks))
 	for _, t := range tasks {
-		state := taskState(t.Status)
-
-		// The server reports no progress, so the bar is either empty or full.
-		progress := 0.0
-		if state == resource.Done {
-			progress = 1
-		}
-
 		out = append(out, resource.Task{
 			ID:          t.ID,
 			Name:        resource.Line(taskName(t)),
-			State:       state,
+			State:       taskState(t.Status),
 			Cancellable: t.Cancellable && !t.CancelRequested,
-			Progress:    progress,
+			Progress:    -1,
 			Note:        resource.Line(or(t.Error, t.Status)),
 		})
 	}

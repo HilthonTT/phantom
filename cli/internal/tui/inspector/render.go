@@ -12,15 +12,14 @@ func (m Model) Render(section resource.Section, row resource.Row, ok bool) strin
 
 	if !ok || len(row.Detail) == 0 {
 		p.AddLine("")
-		p.AddLine(m.theme.Faint.Render(detail.Indent + " nothing selected"))
+		p.AddLine(m.theme.Faint.Render(detail.Indent + "nothing selected"))
 		return p.Render()
 	}
 
-	p.AddLine("")
 	p.AddLine(m.heading(row.Detail[0], p.ContentWidth()))
 	p.AddDivider()
 
-	hidden := detail.Fill(p, m.theme, row.Detail[1:], labelWidth)
+	hidden := detail.FillWrapped(p, m.theme, row.Detail[1:], labelWidth)
 
 	p.SetInfo(section.String())
 	if hidden > 0 {
@@ -31,6 +30,5 @@ func (m Model) Render(section resource.Section, row resource.Row, ok bool) strin
 }
 
 func (m Model) heading(f resource.Field, width int) string {
-	return m.theme.Cursor.Render(detail.Indent+m.glyphs.Bullet+" ") +
-		m.theme.Title.Render(panel.Truncate(f.Value, max(width-4, 1)))
+	return m.theme.Heading.Render(detail.Indent + panel.Truncate(f.Value, max(width-3, 1)))
 }

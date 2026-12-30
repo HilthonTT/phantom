@@ -125,7 +125,7 @@ func Audit(records []client.AuditRecord, now time.Time) resource.Listing {
 			{Title: "Admin", Width: 12},
 			{Title: "Action", Flex: true},
 			{Title: "Target", Width: 26},
-			{Title: "Result", Width: 7},
+			{Title: "Result", Width: 7, State: true},
 		},
 		Rows: rows,
 	}

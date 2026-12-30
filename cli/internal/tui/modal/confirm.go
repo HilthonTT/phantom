@@ -53,16 +53,14 @@ func (m ConfirmModel) Render(width, height int) string {
 }
 
 func (m ConfirmModel) buttons(width int) string {
-	confirm, cancel := m.theme.ModalHint, m.theme.ModalHint
+	confirm, cancel := m.theme.ModalButton, m.theme.ModalFocused
 	if m.accept {
-		confirm = m.theme.ModalConfirm
-	} else {
-		cancel = m.theme.ModalCancel
+		confirm, cancel = cancel, confirm
 	}
 
 	row := lipgloss.JoinHorizontal(lipgloss.Top,
 		confirm.Render("  Confirm  "),
-		m.theme.Modal.Render("    "),
+		m.theme.Modal.Render("  "),
 		cancel.Render("  Cancel  "),
 	)
 

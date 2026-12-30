@@ -121,7 +121,7 @@ func api() resource.Listing {
 		Sort: "routed, then unwired",
 		Columns: []resource.Column{
 			{Title: "Module", Width: 26},
-			{Title: "State", Width: 11},
+			{Title: "State", Width: 11, State: true},
 			{Title: "Routes", Width: 7, Right: true},
 			{Title: "Covers", Flex: true},
 		},
@@ -175,7 +175,7 @@ func devices() resource.Listing {
 			{Title: "Device", Width: 12},
 			{Title: "User", Width: 10},
 			{Title: "Name", Flex: true},
-			{Title: "Trust", Width: 13},
+			{Title: "Trust", Width: 13, State: true},
 			{Title: "Last seen", Width: 12, Right: true},
 		},
 		Rows: []resource.Row{

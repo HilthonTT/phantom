@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"charm.land/lipgloss/v2"
+
 	"github.com/HilthonTT/phantom/cli/internal/tui/panel"
 	"github.com/HilthonTT/phantom/cli/internal/tui/resource"
 )
@@ -16,12 +18,12 @@ func (m Model) Render(focused bool) string {
 	}
 
 	if len(m.tasks) == 0 {
-		p.AddLine("")
 		p.AddLine(m.theme.Faint.Render("  nothing this week"))
 		return p.Render()
 	}
 
-	for i := m.top; i < len(m.tasks) && p.Remaining() >= 2; i++ {
+	p.SetScroll(m.visibleTasks()*rowsPerTask, m.top*rowsPerTask, len(m.tasks)*rowsPerTask)
+	for i := m.top; i < len(m.tasks) && p.Remaining() >= rowsPerTask; i++ {
 		m.renderTask(p, m.tasks[i], i == m.cursor && focused)
 	}
 
@@ -30,34 +32,50 @@ func (m Model) Render(focused bool) string {
 	return p.Render()
 }
 
+// renderTask draws a task on two lines: its name and state, then how far it
+// is, when that is known, and what it says of itself.
 func (m Model) renderTask(p *panel.Panel, t resource.Task, underCursor bool) {
-	rail := m.theme.Faint.Render("  ")
+	base, bar := m.theme.Text, " "
 	if underCursor {
-		rail = m.theme.Cursor.Render("┃ ")
+		base, bar = m.theme.RowSelected, m.glyphs.Bar
 	}
 
-	glyph := m.theme.ForState(t.State).Render(" " + m.glyphs.GlyphForState(t.State))
+	in := func(style lipgloss.Style) lipgloss.Style { return style.Background(base.GetBackground()) }
+	state := in(m.theme.ForState(t.State))
+	rail := in(m.theme.Cursor).Render(bar)
+	room := max(p.ContentWidth()-1, 0)
 
-	name := panel.Truncate(t.Name, p.ContentWidth()-panel.Width(rail)-2)
-	gap := max(p.ContentWidth()-panel.Width(rail)-panel.Width(name)-2, 0)
+	word := stateWord(t)
+	name := panel.Pad(t.Name, max(room-panel.Width(word)-4, 1))
+	p.AddLine(rail + state.Render(" "+m.glyphs.GlyphForState(t.State)+" ") +
+		base.Render(name) + state.Render(word+" "))
 
-	p.AddLine(rail + m.theme.Text.Render(name+strings.Repeat(" ", gap)) + glyph)
-
-	if p.Remaining() == 0 {
-		return
+	meter := ""
+	if t.Progress >= 0 && !t.Finished() {
+		full := int(min(t.Progress, 1) * meterWidth)
+		meter = state.Render(strings.Repeat(string(m.glyphs.ProgressFull), full)) +
+			in(m.theme.Faint).Render(strings.Repeat(string(m.glyphs.ProgressEmpty), meterWidth-full)+"  ")
 	}
 
-	bar, ok := m.bars[t.State]
-	if !ok {
+	note := panel.Pad(t.Note, max(room-3-panel.Width(meter), 0))
+	p.AddLine(rail + base.Render("   ") + meter + in(m.theme.Muted).Render(note))
+}
 
-		bar = m.bars[resource.Running]
-	}
-	bar.SetWidth(max(p.ContentWidth()-panel.Width(rail)-8, 4))
+const meterWidth = 16
 
-	p.AddLine(rail + bar.ViewAs(t.Progress) +
-		m.theme.Muted.Render(fmt.Sprintf(" %3.0f%%", t.Progress*100)))
-
-	if p.Remaining() > 0 {
-		p.AddLine(rail + m.theme.Faint.Render(panel.Truncate(t.Note, p.ContentWidth()-panel.Width(rail))))
+func stateWord(t resource.Task) string {
+	switch {
+	case t.State == resource.Running && t.Progress >= 0:
+		return fmt.Sprintf("%.0f%%", t.Progress*100)
+	case t.State == resource.Running:
+		return "running"
+	case t.State == resource.Done:
+		return "done"
+	case t.State == resource.Failed:
+		return "failed"
+	case t.State == resource.Held:
+		return "waiting"
+	default:
+		return ""
 	}
 }

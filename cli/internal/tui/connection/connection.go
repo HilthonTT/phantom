@@ -29,8 +29,6 @@ func (m Model) Render() string {
 	p := panel.New(m.theme.PanelConfig(m.width, m.height, false))
 	p.SetTitle("Connection")
 
-	p.AddLine("")
-	p.AddLine(m.theme.Title.Render(detail.Indent + panel.Truncate(m.server.Name, p.ContentWidth()-2)))
 	p.AddLine(m.status(p.ContentWidth()))
 
 	detail.Fill(p, m.theme, m.server.Facts, labelWidth)
@@ -40,13 +38,15 @@ func (m Model) Render() string {
 	return p.Render()
 }
 
+// status is the server's name and how the connection to it is, with its
+// version when there is room.
 func (m Model) status(width int) string {
 	state := m.theme.ForState(m.server.State)
-	dot := state.Render(detail.Indent + m.glyphs.Marked + " ")
-	status := state.Render(m.server.Status)
-	version := m.theme.Faint.Render("  " + m.server.Version)
 
-	return panel.Truncate(dot+status+version, width)
+	return panel.Truncate(state.Render(detail.Indent+m.glyphs.Dot+" ")+
+		m.theme.Heading.Render(m.server.Name)+
+		state.Render("  "+m.server.Status)+
+		m.theme.Faint.Render("  "+m.server.Version), width)
 }
 
 const labelWidth = 12

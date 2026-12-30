@@ -105,3 +105,29 @@ func TestRemainingCountsTheLinesLeft(t *testing.T) {
 		t.Errorf("Remaining on a full panel = %d, want 0", got)
 	}
 }
+
+func TestScrollMarkShowsOnlyWhatIsHidden(t *testing.T) {
+	rows := func(visible, top, total int) []int {
+		p := testPanel(10, 8)
+		p.SetScroll(visible, top, total)
+
+		var marked []int
+		for i, line := range strings.Split(p.Render(), "\n") {
+			if strings.HasSuffix(line, thumb) {
+				marked = append(marked, i-1)
+			}
+		}
+
+		return marked
+	}
+
+	if got := rows(6, 0, 6); got != nil {
+		t.Errorf("a list shown whole has a mark on rows %v", got)
+	}
+	if got := rows(6, 0, 12); len(got) != 3 || got[0] != 0 {
+		t.Errorf("at the top of twice the rows, the mark is on %v", got)
+	}
+	if got := rows(6, 6, 12); len(got) != 3 || got[2] != 5 {
+		t.Errorf("at the bottom of twice the rows, the mark is on %v", got)
+	}
+}
