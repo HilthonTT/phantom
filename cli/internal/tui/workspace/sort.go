@@ -82,13 +82,33 @@ func sortKey(r resource.Row, col int) string {
 }
 
 // compareNatural compares numbers as numbers, ignoring thousands separators,
-// and anything else as text without regard to case.
+// and anything else as text without regard to case. Numbers come before
+// text: comparing the two as text would order 9 before 10, 10 before "1a"
+// and "1a" before 9, which no sort can satisfy.
 func compareNatural(a, b string) int {
-	x, errA := strconv.ParseFloat(strings.ReplaceAll(a, ",", ""), 64)
-	y, errB := strconv.ParseFloat(strings.ReplaceAll(b, ",", ""), 64)
-	if errA == nil && errB == nil {
+	x, numA := number(a)
+	y, numB := number(b)
+
+	switch {
+	case numA && numB:
 		return cmp.Compare(x, y)
+	case numA:
+		return -1
+	case numB:
+		return 1
+	default:
+		return strings.Compare(strings.ToLower(a), strings.ToLower(b))
+	}
+}
+
+// number reads a cell made of digits as a number; words ParseFloat would
+// take, such as "nan" and "infinity", are names here.
+func number(s string) (float64, bool) {
+	if !strings.ContainsAny(s, "0123456789") {
+		return 0, false
 	}
 
-	return strings.Compare(strings.ToLower(a), strings.ToLower(b))
+	n, err := strconv.ParseFloat(strings.ReplaceAll(s, ",", ""), 64)
+
+	return n, err == nil
 }

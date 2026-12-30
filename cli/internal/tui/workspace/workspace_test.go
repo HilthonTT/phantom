@@ -158,3 +158,42 @@ func TestRefreshKeepsTheCursorOnItsRecord(t *testing.T) {
 		t.Errorf("selected %q after bob went, want alice", got.Cells[0])
 	}
 }
+
+func TestMarksFollowTheRecordNotItsFirstCell(t *testing.T) {
+	listing := func() resource.Listing {
+		return resource.Listing{
+			Columns: []resource.Column{{Title: "Name"}},
+			Rows: []resource.Row{
+				{Cells: []string{"Element"}, Ref: []string{"@alice", "A"}},
+				{Cells: []string{"Element"}, Ref: []string{"@bob", "B"}},
+			},
+		}
+	}
+
+	m := New(theme.Default(), theme.Glyphs{}, resource.Devices)
+	m.SetSize(120, 20)
+	m.SetSource(func(resource.Section) resource.Listing { return listing() })
+	m.ToggleMark()
+	m.SetSource(func(resource.Section) resource.Listing { return listing() })
+
+	if rows := m.Rows(); !rows[0].Marked || rows[1].Marked {
+		t.Errorf("marks after a refresh = %v, %v, want only the first", rows[0].Marked, rows[1].Marked)
+	}
+}
+
+func TestNumbersSortBeforeTextWhateverTheirOrder(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want int
+	}{
+		{"9", "10", -1}, {"1,200", "300", 1}, {"10", "1a", -1}, {"9", "1a", -1},
+		{"nan", "bob", 1}, {"inf", "Infinity", -1},
+	} {
+		if got := compareNatural(c.a, c.b); got != c.want {
+			t.Errorf("compareNatural(%q, %q) = %d, want %d", c.a, c.b, got, c.want)
+		}
+		if got := compareNatural(c.b, c.a); got != -c.want {
+			t.Errorf("compareNatural(%q, %q) = %d, want %d", c.b, c.a, got, -c.want)
+		}
+	}
+}

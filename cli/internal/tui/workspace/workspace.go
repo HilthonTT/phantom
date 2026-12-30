@@ -67,6 +67,9 @@ func New(t theme.Theme, g theme.Glyphs, s resource.Section) Model {
 func (m Model) newTab(s resource.Section) Tab {
 	listing := m.source(s)
 	listing.Rows = slices.Clone(listing.Rows)
+	for i := range listing.Rows {
+		listing.Rows[i] = listing.Rows[i].Printable()
+	}
 
 	return Tab{Section: s, listing: listing}
 }
@@ -90,11 +93,15 @@ func (m *Model) SetSource(src Source) {
 		fresh.sorted, fresh.sortCol, fresh.desc = t.sorted, t.sortCol, t.desc
 		fresh.sort()
 
+		marked := map[string]bool{}
+		for _, old := range t.listing.Rows {
+			if old.Marked {
+				marked[recordOf(old)] = true
+			}
+		}
 		for j := range fresh.listing.Rows {
-			for _, old := range t.listing.Rows {
-				if old.Marked && old.Cells[0] == fresh.listing.Rows[j].Cells[0] {
-					fresh.listing.Rows[j].Marked = true
-				}
+			if marked[recordOf(fresh.listing.Rows[j])] {
+				fresh.listing.Rows[j].Marked = true
 			}
 		}
 
@@ -282,6 +289,18 @@ func (m *Model) StopFiltering() {
 	m.clearFilter()
 	m.tabs[m.active].cursor = 0
 	m.tabs[m.active].top = 0
+}
+
+// AcceptFilter shows every row again with the cursor still on the one the
+// filter found, so it can be acted on.
+func (m *Model) AcceptFilter() {
+	found, ok := m.Selected()
+	if !ok {
+		m.StopFiltering()
+		return
+	}
+
+	m.Select(func(r resource.Row) bool { return recordOf(r) == recordOf(found) && sameRow(r, found) })
 }
 
 func (m *Model) UpdateFilter(msg tea.Msg) tea.Cmd {

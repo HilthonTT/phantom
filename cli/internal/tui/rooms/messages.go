@@ -36,8 +36,10 @@ type memberContent struct {
 type relations struct {
 	redacted map[string]bool
 
-	// edits is each edited event's newest body.
-	edits map[string]string
+	// edits is each edited event's newest body by each user who sent one.
+	// Anyone can send an edit of anyone's event, but only its own sender's
+	// counts.
+	edits map[string]map[string]string
 
 	// reactions is each event's reaction keys in the order first seen, with
 	// who reacted.
@@ -54,7 +56,7 @@ type reaction struct {
 func (s *Store) relations(r *room) relations {
 	rel := relations{
 		redacted:  map[string]bool{},
-		edits:     map[string]string{},
+		edits:     map[string]map[string]string{},
 		reactions: map[string][]reaction{},
 		replies:   map[string]int{},
 	}
@@ -92,7 +94,10 @@ func (s *Store) relations(r *room) relations {
 			rel.react(to.EventID, to.Key, ev.Sender)
 
 		case ev.Type == "m.room.message" && to.RelType == "m.replace" && content.NewContent != nil:
-			rel.edits[to.EventID] = content.NewContent.Body
+			if rel.edits[to.EventID] == nil {
+				rel.edits[to.EventID] = map[string]string{}
+			}
+			rel.edits[to.EventID][ev.Sender] = content.NewContent.Body
 
 		case to.RelType == "m.thread":
 			rel.replies[to.EventID]++
@@ -134,7 +139,7 @@ func (s *Store) messages(r *room, members []resource.Member) []resource.Message 
 
 		for _, re := range rel.reactions[ev.EventID] {
 			msg.Reactions = append(msg.Reactions, resource.Reaction{
-				Key: re.key, Count: len(re.senders), Mine: slices.Contains(re.senders, s.self),
+				Key: resource.Line(re.key), Count: len(re.senders), Mine: slices.Contains(re.senders, s.self),
 			})
 		}
 
@@ -163,9 +168,10 @@ func (s *Store) message(ev client.Event, rel relations, members []resource.Membe
 		}
 
 		msg.Body = content.Body
-		if edit, ok := rel.edits[ev.EventID]; ok {
+		if edit, ok := rel.edits[ev.EventID][ev.Sender]; ok {
 			msg.Body, msg.Edited = edit, true
 		}
+		msg.Body = resource.Lines(msg.Body)
 
 		switch content.MsgType {
 		case "m.emote":
@@ -221,7 +227,7 @@ func (s *Store) membership(ev client.Event, members []resource.Member) (resource
 		case before.Membership != "join":
 			msg.Body = "joined the room"
 		case now.DisplayName != before.DisplayName && now.DisplayName != "":
-			msg.Body = "is now known as " + now.DisplayName
+			msg.Body = "is now known as " + resource.Line(now.DisplayName)
 		default:
 			return msg, false
 		}
@@ -249,7 +255,7 @@ func (s *Store) membership(ev client.Event, members []resource.Member) (resource
 	}
 
 	if now.Reason != "" && now.Membership != "join" {
-		msg.Body += ": " + now.Reason
+		msg.Body += ": " + resource.Line(now.Reason)
 	}
 
 	return msg, true
@@ -266,5 +272,5 @@ func change(ev client.Event, field, says string) (resource.Message, bool) {
 		return resource.Message{}, false
 	}
 
-	return resource.Message{Sender: ev.Sender, Kind: resource.Membership, Body: says + value}, true
+	return resource.Message{Sender: ev.Sender, Kind: resource.Membership, Body: says + resource.Line(value)}, true
 }

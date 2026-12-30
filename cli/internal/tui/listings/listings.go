@@ -341,10 +341,12 @@ func Taskbar(tasks []client.AdminTask) []resource.Task {
 		}
 
 		out = append(out, resource.Task{
-			Name:     taskName(t),
-			State:    state,
-			Progress: progress,
-			Note:     or(t.Error, t.Status),
+			ID:          t.ID,
+			Name:        resource.Line(taskName(t)),
+			State:       state,
+			Cancellable: t.Cancellable && !t.CancelRequested,
+			Progress:    progress,
+			Note:        resource.Line(or(t.Error, t.Status)),
 		})
 	}
 

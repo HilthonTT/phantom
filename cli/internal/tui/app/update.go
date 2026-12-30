@@ -205,7 +205,7 @@ func (m Model) handleGlobalKey(msg tea.KeyPressMsg) (bool, tea.Model, tea.Cmd) {
 		return true, model, cmd
 
 	case key.Matches(msg, m.keys.Sort):
-		if !m.chatOpen {
+		if !m.chatOpen && !m.roomOpen {
 			m.workspace.CycleSort()
 		}
 		return true, m, nil
@@ -219,7 +219,9 @@ func (m Model) startFiltering() (tea.Model, tea.Cmd) {
 	case focusSidebar:
 		return m, m.sidebar.StartFiltering()
 	case focusWorkspace:
-		if m.chatOpen {
+		// The chat and the room inspector cover the table, which would take
+		// the keys typed without showing them.
+		if m.chatOpen || m.roomOpen {
 			return m, nil
 		}
 		return m, m.workspace.StartFiltering()
@@ -231,13 +233,22 @@ func (m Model) startFiltering() (tea.Model, tea.Cmd) {
 func (m Model) handleFilterKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, m.keys.Cancel):
-
 		if m.sidebar.Filtering() {
 			m.sidebar.StopFiltering()
 		} else {
 			m.workspace.StopFiltering()
 		}
 		return m, nil
+
+	case key.Matches(msg, m.keys.Open):
+		if !m.sidebar.Filtering() {
+			m.workspace.AcceptFilter()
+			return m, nil
+		}
+		if !m.sidebar.AcceptFilter() {
+			return m, nil
+		}
+		return m.handlePanelKey(msg)
 
 	case msg.Text == "" && key.Matches(msg, m.keys.Up):
 		if m.sidebar.Filtering() {
@@ -278,7 +289,7 @@ func (m Model) handlePanelKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		return m.handleWorkspaceKey(msg)
 	default:
-		return m.handleTaskbarKey(msg), nil
+		return m.handleTaskbarKey(msg)
 	}
 }
 
@@ -403,7 +414,7 @@ func (m Model) handleWorkspaceKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m Model) handleTaskbarKey(msg tea.KeyPressMsg) tea.Model {
+func (m Model) handleTaskbarKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, m.keys.Up):
 		m.taskbar.MoveUp()
@@ -412,13 +423,17 @@ func (m Model) handleTaskbarKey(msg tea.KeyPressMsg) tea.Model {
 		m.taskbar.MoveDown()
 
 	case key.Matches(msg, m.keys.Cancel):
-		if task, ok := m.taskbar.Selected(); ok && task.State == resource.Running {
-			m.notify("Cannot cancel "+task.Name,
-				"phantom has no way to stop a task once it has started; it runs to the end.", true)
+		task, ok := m.taskbar.Selected()
+		switch {
+		case !ok || task.Finished():
+		case task.Cancellable && m.live.Account.Admin:
+			return m.begin(live.Action{Kind: live.CancelTask, Target: task.ID})
+		case task.ID != "":
+			m.notify("Cannot cancel "+task.Name, "The server cannot stop this task; it runs to the end.", true)
 		}
 	}
 
-	return m
+	return m, nil
 }
 
 func (m Model) handleModalKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {

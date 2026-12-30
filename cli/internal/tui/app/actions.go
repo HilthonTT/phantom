@@ -82,7 +82,9 @@ func (m Model) confirmAct(a live.Action) (tea.Model, tea.Cmd) {
 
 // inputGiven takes the text an action asked for.
 func (m Model) inputGiven() (tea.Model, tea.Cmd) {
-	a, value := m.acting, strings.TrimSpace(m.input.Value())
+	// A password is taken as typed: spaces around it are part of it.
+	a, typed := m.acting, m.input.Value()
+	value := strings.TrimSpace(typed)
 	m = m.closeModal()
 
 	switch m.inputFor {
@@ -94,11 +96,11 @@ func (m Model) inputGiven() (tea.Model, tea.Cmd) {
 
 	switch a.Kind {
 	case live.SetPassword, live.ReactivateUser:
-		if value == "" {
+		if typed == "" {
 			m.notify("No password given", "The password was left as it was.", true)
 			return m, nil
 		}
-		a.Secret = value
+		a.Secret = typed
 
 	case live.CreateToken:
 		var err error

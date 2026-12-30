@@ -157,13 +157,22 @@ const (
 )
 
 type Task struct {
+	// ID is what the server calls the task, empty for a sample one.
+	ID string
+
 	Name  string
 	State State
+
+	// Cancellable is whether the server can still be asked to stop it.
+	Cancellable bool
 
 	Progress float64
 
 	Note string
 }
+
+// Finished is whether the task has run its course, well or badly.
+func (t Task) Finished() bool { return t.State == Done || t.State == Failed }
 
 type Server struct {
 	Name    string

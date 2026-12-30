@@ -39,22 +39,27 @@ func (m Model) renderChannels(focused bool) string {
 
 	p.AddLine("")
 
-	direct := false
-	p.AddLine(m.heading("ROOMS", p.ContentWidth()))
+	direct, open := false, 0
+	lines := []string{m.heading("ROOMS", p.ContentWidth())}
 	if len(m.channels) == 0 {
-		p.AddLine(m.theme.Faint.Render("   no rooms yet"))
+		lines = append(lines, m.theme.Faint.Render("   no rooms yet"))
 	}
 	for i, ch := range m.channels {
-		if p.Remaining() < 1 {
-			break
-		}
 		if ch.Direct && !direct {
 			direct = true
-			p.AddLine("")
-			p.AddLine(m.heading("DIRECT", p.ContentWidth()))
+			lines = append(lines, "", m.heading("DIRECT", p.ContentWidth()))
 		}
-		p.AddLine(m.channelEntry(ch, i == m.cursor, focused && !m.composing, p.ContentWidth()))
+		if i == m.cursor {
+			open = len(lines)
+		}
+		lines = append(lines, m.channelEntry(ch, i == m.cursor, focused && !m.composing, p.ContentWidth()))
 	}
+
+	// More rooms than rows: slide just far enough to keep the open one on
+	// screen.
+	height := p.Remaining()
+	start := min(max(open-height+1, 0), max(len(lines)-height, 0))
+	p.AddLines(lines[start:min(start+height, len(lines))]...)
 
 	switch unread := m.unread(); {
 	case m.status != "":
