@@ -9,7 +9,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
       <SiteHeader />
       <div className="mx-auto grid max-w-[88rem] gap-12 px-5 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_13rem]">
         <aside className="hidden lg:block">
-          <div className="sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto py-10 pr-2">
+          <div className="quiet-scroll sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto py-10 pr-2">
             <DocsSidebar />
           </div>
         </aside>
@@ -20,7 +20,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
           <DocsPager />
         </main>
         <aside className="hidden xl:block">
-          <div className="sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto py-10">
+          <div className="quiet-scroll sticky top-14 max-h-[calc(100vh-3.5rem)] overflow-y-auto py-10">
             <DocsToc />
           </div>
         </aside>

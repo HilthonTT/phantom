@@ -42,6 +42,54 @@ body {
   color: var(--color-mist-200);
 }
 
+/* A slim rounded thumb on no track. The transparent border insets the thumb,
+   which leaves it easy to grab while looking thin. */
+::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-line-strong) content-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #6b6162;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--color-signal);
+}
+
+/* The docs' side columns show theirs only while they are in use. Turning
+   scrolling off does that, since Chrome does not repaint a scrollbar whose
+   colour alone changes on hover; the gutter stays, so nothing moves. */
+@media (hover: hover) {
+  .quiet-scroll {
+    scrollbar-gutter: stable;
+  }
+
+  .quiet-scroll:not(:hover, :focus-within) {
+    overflow-y: hidden;
+  }
+}
+
+/* Firefox has only these. Chrome would take them over the rules above, so
+   they are kept from it. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: var(--color-line-strong) transparent;
+    scrollbar-width: thin;
+  }
+}
+
 ::selection {
   background: rgb(240 25 61 / 0.35);
 }
