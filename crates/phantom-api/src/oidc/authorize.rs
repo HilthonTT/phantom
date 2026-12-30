@@ -1,10 +1,10 @@
-use std::{net::IpAddr, time::SystemTime};
+use std::time::SystemTime;
 
 use axum::{
     extract::State,
     response::{IntoResponse, Redirect},
 };
-use phantom_core::{Err, Result, bool::BoolExt, err, rand, result::FlatOk};
+use phantom_core::{Err, Result, bool::BoolExt, err, rand};
 use phantom_service::{
     Services,
     auth::oauth::server::{AUTH_REQUEST_LIFETIME, AuthRequest},
@@ -12,7 +12,7 @@ use phantom_service::{
 use serde::Deserialize;
 use url::Url;
 
-use super::{OIDC_REQ_ID_LENGTH, authorization_sso_url, query_error};
+use super::{OIDC_REQ_ID_LENGTH, authorization_sso_url, query_error, registration::is_loopback};
 use crate::router::ClientIp;
 
 #[derive(Debug, Deserialize)]
@@ -185,7 +185,36 @@ fn redirect_uri_matches(registered: &str, requested: &str) -> bool {
 }
 
 fn is_loopback_redirect(uri: &Url) -> bool {
-    let addr = || uri.host_str().map(str::parse::<IpAddr>).flat_ok();
+    uri.scheme() == "http" && is_loopback(uri)
+}
 
-    uri.scheme() == "http" && matches!(addr(), Some(ip) if ip.is_loopback())
+#[cfg(test)]
+mod tests {
+    use super::redirect_uri_matches;
+
+    #[test]
+    fn a_loopback_redirect_takes_any_port() {
+        for host in ["127.0.0.1", "[::1]", "localhost"] {
+            assert!(
+                redirect_uri_matches(
+                    &format!("http://{host}/cb"),
+                    &format!("http://{host}:49152/cb")
+                ),
+                "{host}"
+            );
+        }
+
+        assert!(!redirect_uri_matches(
+            "http://localhost/cb",
+            "http://localhost:49152/other"
+        ));
+        assert!(!redirect_uri_matches(
+            "http://app.test/cb",
+            "http://app.test:49152/cb"
+        ));
+        assert!(!redirect_uri_matches(
+            "http://localhost/cb",
+            "http://127.0.0.1:49152/cb"
+        ));
+    }
 }

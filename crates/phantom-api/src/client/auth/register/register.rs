@@ -82,6 +82,12 @@ pub(crate) async fn register_route(
 
     bind_registration_email(&services, &user_id, email_association.as_ref()).await;
 
+    // Before the early return: whoever registers next must not be taken for
+    // the first because this account did not log in.
+    if !is_guest && body.appservice_info.is_none() {
+        grant_admin_to_first_user(&services, &user_id).await;
+    }
+
     if !is_guest && body.inhibit_login {
         return Ok(register::v3::Response::new(user_id));
     }
@@ -126,10 +132,6 @@ pub(crate) async fn register_route(
         && (!is_guest || services.config.client.log_guest_registrations)
     {
         announce_new_user(&user_id, &body, is_guest, &client).await?;
-    }
-
-    if !is_guest && body.appservice_info.is_none() {
-        grant_admin_to_first_user(&services, &user_id).await;
     }
 
     let mut response = register::v3::Response::new(user_id);

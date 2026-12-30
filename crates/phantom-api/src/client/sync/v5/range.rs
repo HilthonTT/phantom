@@ -12,7 +12,7 @@ use ruma::{
     api::client::sync::sync_events::msc4186::response,
     events::{
         AnyRoomAccountDataEvent, AnySyncEphemeralRoomEvent, GlobalAccountDataEventType,
-        ignored_user_list::IgnoredUserListEventContent, receipt::SyncReceiptEvent,
+        ignored_user_list::IgnoredUserListEvent, receipt::SyncReceiptEvent,
     },
     serde::Raw,
 };
@@ -29,7 +29,7 @@ use super::{
 };
 use crate::client::account_data::is_empty_account_data_event;
 
-type IgnoredUsers = Option<IgnoredUserListEventContent>;
+type IgnoredUsers = Option<IgnoredUserListEvent>;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Domain {
@@ -246,7 +246,7 @@ async fn public_receipts(
             .await;
 
         if let Some(ignored) = ignored {
-            receipts.retain(|(user_id, _)| !ignored.ignored_users.contains_key(user_id));
+            receipts.retain(|(user_id, _)| !ignored.content.ignored_users.contains_key(user_id));
         }
     }
 
