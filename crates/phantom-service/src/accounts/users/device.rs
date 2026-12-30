@@ -58,7 +58,7 @@ impl Service {
             if self
                 .services
                 .pusher
-                .get_pusher_device(&pushkey)
+                .get_pusher_device(user_id, &pushkey)
                 .await
                 .is_ok_and(|pusher_device| pusher_device == device_id)
             {

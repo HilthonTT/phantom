@@ -125,6 +125,7 @@ impl Service {
         statuses: &mut CurTransactionStatus,
     ) {
         let _cork = self.db.db.engine.cork_guard();
+        self.confirm_edus(dest);
         self.db.delete_all_active_requests_for(dest).await;
 
         let new_events = self
@@ -191,7 +192,10 @@ impl Service {
             select! {
                 () = sleep_until(deadline) => return,
                 response = futures.next() => match response {
-                    Some(Ok(dest)) => self.db.delete_all_active_requests_for(&dest).await,
+                    Some(Ok(dest)) => {
+                        self.confirm_edus(&dest);
+                        self.db.delete_all_active_requests_for(&dest).await;
+                    }
                     Some(_) => continue,
                     None => return,
                 },

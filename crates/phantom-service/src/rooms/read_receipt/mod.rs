@@ -140,13 +140,22 @@ pub fn pack_receipts<I>(receipts: I) -> Raw<SyncEphemeralRoomEvent<ReceiptEventC
 where
     I: Iterator<Item = Raw<AnySyncEphemeralRoomEvent>>,
 {
-    let mut json = BTreeMap::new();
+    // Every user's receipt is an event of its own, and several can name the
+    // same event.
+    let mut json: BTreeMap<OwnedEventId, Receipts> = BTreeMap::new();
 
     for value in receipts {
         match serde_json::from_str::<SyncEphemeralRoomEvent<ReceiptEventContent>>(
             value.json().get(),
         ) {
-            Ok(value) => json.extend(value.content),
+            Ok(value) => {
+                for (event_id, by_type) in value.content {
+                    let merged = json.entry(event_id).or_default();
+                    for (receipt_type, by_user) in by_type {
+                        merged.entry(receipt_type).or_default().extend(by_user);
+                    }
+                }
+            }
             Err(e) => debug!("failed to parse receipt: {e}"),
         }
     }
@@ -165,4 +174,33 @@ where
 #[tracing::instrument(skip(self), level = "debug")]
 pub(super) async fn delete_all_read_receipts(&self, room_id: &RoomId) {
     self.db.delete_all_read_receipts(room_id).await;
+}
+
+#[cfg(test)]
+mod tests {
+    use ruma::serde::Raw;
+    use serde_json::{json, value::to_raw_value};
+
+    use super::pack_receipts;
+
+    #[test]
+    fn receipts_for_one_event_are_all_kept() {
+        let receipt = |user: &str| {
+            Raw::from_json(
+                to_raw_value(&json!({
+                    "type": "m.receipt",
+                    "content": {"$event:test": {"m.read": {user: {"ts": 1}}}},
+                }))
+                .expect("a receipt serializes"),
+            )
+        };
+
+        let packed = pack_receipts([receipt("@alice:test"), receipt("@bob:test")].into_iter());
+        let packed: serde_json::Value =
+            serde_json::from_str(packed.json().get()).expect("packed receipts parse");
+
+        let read = &packed["content"]["$event:test"]["m.read"];
+        assert!(read["@alice:test"].is_object(), "{packed}");
+        assert!(read["@bob:test"].is_object(), "{packed}");
+    }
 }
