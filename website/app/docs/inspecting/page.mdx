@@ -1,0 +1,66 @@
+export const metadata = {
+  title: "Logs, audit & rooms",
+  description: "Follow the log, read the audit log and look inside a room.",
+};
+
+# Logs, audit & rooms
+
+Three parts of the console are for finding out what happened: the log, the audit log and the room inspector.
+
+## Logs
+
+The Logs section shows the last thousand lines the server logged at info level and above, newest first.
+
+<Media src="logs.png" alt="The Logs section" />
+
+| Key | Does |
+| --- | --- |
+| <Kbd>f</Kbd> | follow the log as it grows, or stop |
+| <Kbd>p</Kbd> | pause or resume following |
+| <Kbd>v</Kbd> | step the lowest level shown: every line, INFO, WARN, ERROR |
+| <Kbd>t</Kbd> | show only one module's lines |
+| <Kbd>m</Kbd> | search the message, module and span |
+| <Kbd>d</Kbd> | have the server keep its own debug lines too, or stop |
+
+Press <Kbd>t</Kbd> or <Kbd>m</Kbd> again and leave it empty to clear that filter. Debug lines stop when you press <Kbd>d</Kbd> again or the server restarts.
+
+The log is kept in memory, so it starts empty after a restart. For a permanent record, capture the server's own output.
+
+## The audit log
+
+The Audit section lists every change an admin made: who, what, to what, and whether it worked. It covers the console, the admin API and `!admin` commands, and it is kept in the database.
+
+<Media src="audit.png" alt="The Audit section" />
+
+- <Kbd>o</Kbd> loads older records.
+- Reads are not recorded.
+- Passwords are never recorded, and registration tokens appear as `(withheld)`.
+
+## Inside a room
+
+When a room misbehaves, usually over federation, press <Kbd>i</Kbd> on it in the Rooms section or run `:inspect <room>`. The inspector shows the room as the server holds it.
+
+<Media src="inspect.gif" alt="Inspecting a room's state and timeline" />
+
+| View | Shows |
+| --- | --- |
+| **State** | the current state, one event per type and key |
+| **Timeline** | events, newest first, with each one's depth and the events it follows |
+| **Extremities** | the newest events of the graph, which the next event will follow |
+| **Servers** | the servers in the room |
+
+| Key | Does |
+| --- | --- |
+| <Kbd>tab</Kbd> <Kbd>shift+tab</Kbd> | next or previous view |
+| <Kbd>enter</Kbd> or <Kbd>space</Kbd> | show or hide the event's JSON |
+| <Kbd>o</Kbd> | load older events |
+| <Kbd>r</Kbd> | fetch the room again |
+| <Kbd>esc</Kbd> | close the inspector |
+
+### Reading the extremities
+
+One extremity is normal. More than one means the graph has forked, because servers sent events without seeing each other's; the next event joins them again. An extremity in red is one the server lists but doesn't hold, which points to a real problem.
+
+<Callout type="warn">
+The inspector shows stored events whoever may see them, including messages in private rooms. Only admins can open it.
+</Callout>

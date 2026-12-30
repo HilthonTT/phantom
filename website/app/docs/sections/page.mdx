@@ -1,32 +1,55 @@
-export const metadata = { title: "Server sections" };
+export const metadata = {
+  title: "Server sections",
+  description: "What each section of the console shows.",
+};
 
 # Server sections
 
-Signed in as an admin, every section fills from the [admin API](/docs/admin-api/). Each row's inspector names where its data came from.
+Signed in as an admin, every section shows live data from the [admin API](/docs/admin-api/). The inspector names where each row came from.
+
+## The server
 
 | Section | Shows |
 | --- | --- |
-| **Overview** | name, version, uptime, users, devices, rooms, database and media sizes, federation, registration, login methods, open reports, the last backup |
+| **Overview** | name, version, uptime, database and media sizes, registration, login methods, open reports, the last backup |
 | **Services** | every service, whether its worker runs, its restarts and last error |
-| **API** | the API modules and whether the server answers them |
-| **Rooms** | every room: members, version, join rule, directory, encryption, banned |
+| **API** | every route the server registered, who it is for, and the endpoint it implements |
+| **Rooms** | every room: members, version, join rule, directory, encryption, banned. <Kbd>i</Kbd> [looks inside one](/docs/inspecting/#inside-a-room) |
 | **Users** | local accounts: admin, deactivated, devices, rooms, last seen |
-| **Devices** | every device of every local account, with its last IP |
+| **Devices** | every device of every local account, with its last IP address |
 | **Tokens** | registration tokens, their uses and expiry |
-| **Federation** | the servers sharing a room, their backoff and last contact |
+| **Federation** | the servers you share a room with, and how reaching each one goes |
 | **Appservices** | registered bridges and bots, never their tokens |
-| **Media** | the media store: size, type, uploader, origin |
-| **Tasks** | long jobs — room shutdowns, purges, backups — as they run |
-| **Reports** | abuse reports users filed about events, rooms and users |
-| **Logs** | the server's last thousand lines at info and above |
-| **Settings** | the running config, secrets masked |
+| **Media** | stored files: size, type, uploader, origin, quarantined |
 
-<Media src="services.png" alt="The services section" caption="Services: the ones with background workers show as running." />
+<Media src="users.png" alt="The Users section" />
 
-<Media src="reports.png" alt="The reports section" caption="Reports: also posted to the admin room as they arrive." />
+### Federation states
 
-<Media src="logs.png" alt="The logs section" caption="Logs: warnings and errors stand out." />
+| State | Means |
+| --- | --- |
+| reachable | the last request got an answer |
+| flaky | a request has failed since the last answer |
+| retrying, backing off | phantom is waiting before it tries again |
+| failing | five failures in a row |
+| unreachable | phantom has given up on it for now |
+| inbound only | it has sent to you, and you haven't needed to contact it |
+| not contacted | nothing either way yet |
 
-## Not an admin?
+These counts cover the time since the server started. A blocked server is marked in its own column.
 
-The server sections then show sample data, and their footer says *sample · sign in as an admin*. A table whose last refresh failed says that instead.
+## Operations
+
+| Section | Shows |
+| --- | --- |
+| **Tasks** | long jobs, such as room shutdowns, purges and backups, as they run |
+| **Reports** | abuse reports users filed about events, rooms and people |
+| **Audit** | [every change an admin made](/docs/inspecting/#the-audit-log) |
+| **Logs** | [the server's recent log](/docs/inspecting/#logs) |
+| **Settings** | the running config, with secrets masked |
+
+<Media src="reports.png" alt="The Reports section" caption="Reports are also posted to the admin room as they arrive." />
+
+## If you are not an admin
+
+The server sections show sample data, and the table's bottom edge says *sample · sign in as an admin*. If a refresh failed, it says that instead.

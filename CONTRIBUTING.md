@@ -6,9 +6,11 @@
   - `phantom-core` — shared types: config, errors, logging, allocators, Matrix events, state resolution
   - `phantom-database` — RocksDB engine, typed columns, codecs, read pool
   - `phantom-service` — the service runtime and the services built on it
+  - `phantom-api` — the client-server, federation, OIDC and admin HTTP routes
   - `phantom-macros` — proc macros, including the config-example generator
-  - `phantom-server` — the binary (currently a stub)
+  - `phantom-server` — the server binary: arguments, listeners, TLS and signals
 - `cli/` — Go module (`phantom` admin CLI)
+- `website/` — the documentation site (Next.js and MDX)
 - `docs/` — everything below is expanded there
 
 ## Getting set up

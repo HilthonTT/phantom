@@ -73,7 +73,7 @@ the keys, `:` opens the command prompt, `q` quits.
 - **Chat** works for any account: rooms, sending, typing, receipts, `:join`.
 - **Every other section** is live for an admin: overview, users, devices,
   tokens, rooms, appservices, settings, tasks, services, federation, media,
-  logs and abuse reports. Otherwise they show sample data, labelled as such.
+  logs, abuse reports and the audit log. `i` on a room looks inside it. Otherwise they show sample data, labelled as such.
 - **Actions:** `enter` on a row, or a `:` command, to manage users, devices,
   tokens, rooms, media and reports, block servers, quarantine media, purge old
   history and media, reload the config, back up, or cancel a running task. `s`

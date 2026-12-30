@@ -20,6 +20,7 @@ export const docs: DocSection[] = [
       { title: "Chat", href: "/docs/chat/", about: "Read and write in your rooms" },
       { title: "Server sections", href: "/docs/sections/", about: "What each section shows" },
       { title: "Actions & commands", href: "/docs/actions/", about: "Change things from a row or the prompt" },
+      { title: "Logs, audit & rooms", href: "/docs/inspecting/", about: "Follow the log and look inside a room" },
       { title: "Key bindings", href: "/docs/keybindings/", about: "Every key, by where it works" },
     ],
   },
@@ -27,8 +28,11 @@ export const docs: DocSection[] = [
     title: "Running a server",
     links: [
       { title: "Configuration", href: "/docs/configuration/", about: "Where settings come from, and the main ones" },
+      { title: "Deployment", href: "/docs/deployment/", about: "TLS, delegation, backups and metrics" },
+      { title: "Moderation", href: "/docs/moderation/", about: "Block servers, quarantine media, purge history" },
       { title: "Admin commands", href: "/docs/admin-commands/", about: "Run the server from the admin room" },
       { title: "Admin API", href: "/docs/admin-api/", about: "Every route, for scripts" },
+      { title: "Troubleshooting", href: "/docs/troubleshooting/", about: "Common problems and their causes" },
     ],
   },
   {

@@ -1,4 +1,7 @@
-export const metadata = { title: "Admin API" };
+export const metadata = {
+  title: "Admin API",
+  description: "Every route of phantom's admin API, for scripts.",
+};
 
 # Admin API
 
@@ -28,16 +31,29 @@ curl -H "Authorization: Bearer $TOKEN" localhost:8008/_phantom/admin/v1/whoami
 | `GET /services` | services and their workers |
 | `GET /federation` | servers sharing a room, backoff, last contact |
 | `GET /media` | the media store |
-| `GET /logs?limit=` | recent log lines, newest first |
+| `GET /logs?limit=&since=` | recent log lines, newest first; `since` takes a line's `seq` and returns only newer ones |
+| `GET /logs/capture` | the lowest level the log keeps |
+| `GET /audit?limit=&before=` | `{"records", "next"}`, newest first; pass `next` as `before` for the next page. `limit` is 1 to 1000, 100 by default |
+| `GET /routes` | every route the server registered |
 | `GET /reports` | open abuse reports |
 | `GET /federation/blocks` | the config's and the runtime server block patterns |
 | `GET /media/quarantine` | quarantined media |
+
+### One room
+
+| Route | Returns |
+| --- | --- |
+| `GET /rooms/{room}/state` | its current state |
+| `GET /rooms/{room}/events?limit=&from=` | its timeline, newest first, with each event's depth and previous events. `limit` is 1 to 500, 50 by default; pass `next` as `from` for older events |
+| `GET /rooms/{room}/extremities` | the newest events of its graph |
+| `GET /rooms/{room}/servers` | the servers in it |
 
 ## Changing
 
 | Route | Does |
 | --- | --- |
 | `POST /users/{user}/deactivate` | deactivate; body `{"erase": true}` also wipes its data |
+| `POST /users/{user}/reactivate` | bring a deactivated account back; takes a new `"password"` |
 | `PUT /users/{user}/password` | `{"password": "…", "logout_devices": true}` |
 | `PUT` / `DELETE /users/{user}/admin` | grant / revoke admin |
 | `DELETE /devices/{user}/{device}` | sign a device out |
@@ -55,10 +71,12 @@ curl -H "Authorization: Bearer $TOKEN" localhost:8008/_phantom/admin/v1/whoami
 | `POST /users/{user}/media/quarantine` | quarantine every file a local user uploaded |
 | `POST /rooms/{room}/purge_history` | `{"before_ts_ms"}` or `{"before_event_id"}`, `"include_local"?`; answers `{"task_id"}` |
 | `POST /media/purge` | `{"origin": "remote"\|"local", "older_than_days"}`; answers `{"task_id"}` |
+| `POST /tasks/{id}/cancel` | stop a running task, where it can be stopped |
+| `PUT /logs/capture` | `{"level": "debug"}` or `"info"` |
 | `POST /config/reload` | reload the config |
 | `POST /backup` | back up into `database_backup_path`; answers `{"task_id"}` |
 
-An empty body counts as `{}`. Path segments are URL-encoded, so a room ID's `!` is `%21`.
+Every change is recorded in the audit log, whether it worked or not. An empty body counts as `{}`. Path segments are URL-encoded, so a room ID's `!` is `%21`.
 
 ## Unauthenticated
 

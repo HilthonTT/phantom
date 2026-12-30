@@ -1,10 +1,13 @@
-export const metadata = { title: "Architecture" };
+export const metadata = {
+  title: "Architecture",
+  description: "How the server's crates and the console fit together.",
+};
 
 # Architecture
 
 phantom is two programs in one repository: a homeserver in Rust and a console in Go, talking over HTTP.
 
-```
+```text
 phantom (Go console) ──HTTP──▶ phantom-server
                                   │
                               phantom-api      client-server, federation, OIDC, admin routes

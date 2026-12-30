@@ -1,23 +1,47 @@
-export const metadata = { title: "Key bindings" };
+export const metadata = {
+  title: "Key bindings",
+  description: "Every key in the console, by where it works.",
+};
 
 # Key bindings
 
-<Media src="help.png" alt="The help screen" caption="? shows them all." />
+Press ? in the console for this list. The bottom line shows the ones that matter where you are.
+
+<Media src="help.png" alt="The help screen" />
+
+## Everywhere
 
 | Keys | Does |
 | --- | --- |
-| <Kbd>k</Kbd> <Kbd>j</Kbd> / arrows | move up and down |
-| <Kbd>ctrl+u</Kbd> <Kbd>ctrl+d</Kbd> / page keys | page up and down |
-| <Kbd>g</Kbd> <Kbd>G</Kbd> | first and last row |
-| <Kbd>H</Kbd> <Kbd>L</Kbd> / <Kbd>ctrl+←</Kbd> <Kbd>ctrl+→</Kbd> | move focus between panels |
-| <Kbd>tab</Kbd> <Kbd>shift+tab</Kbd> | next and previous tab |
-| <Kbd>n</Kbd> / <Kbd>w</Kbd> | open a tab / close it |
-| <Kbd>enter</Kbd> | open; a row's actions; write in a room; send |
-| <Kbd>space</Kbd> <Kbd>a</Kbd> <Kbd>A</Kbd> | mark a row, mark all, clear marks |
-| <Kbd>/</Kbd> | filter rows |
-| <Kbd>s</Kbd> | change the sort |
-| <Kbd>r</Kbd> | reload the section |
+| <Kbd>↑</Kbd> <Kbd>↓</Kbd> or <Kbd>k</Kbd> <Kbd>j</Kbd> | move up and down |
+| <Kbd>pgup</Kbd> <Kbd>pgdn</Kbd> or <Kbd>ctrl+u</Kbd> <Kbd>ctrl+d</Kbd> | move a page |
+| <Kbd>home</Kbd> <Kbd>end</Kbd> or <Kbd>g</Kbd> <Kbd>G</Kbd> | first and last row |
+| <Kbd>H</Kbd> <Kbd>L</Kbd> or <Kbd>ctrl+←</Kbd> <Kbd>ctrl+→</Kbd> | move between panels |
 | <Kbd>:</Kbd> | command prompt |
 | <Kbd>?</Kbd> | help |
-| <Kbd>esc</Kbd> | dismiss what is open |
-| <Kbd>q</Kbd> / <Kbd>ctrl+c</Kbd> | quit, after asking / at once |
+| <Kbd>esc</Kbd> | close what is open |
+| <Kbd>q</Kbd> | quit, after asking |
+| <Kbd>ctrl+c</Kbd> | quit at once |
+
+## In a table
+
+| Keys | Does |
+| --- | --- |
+| <Kbd>enter</Kbd> | what can be done to the row |
+| <Kbd>/</Kbd> | filter |
+| <Kbd>s</Kbd> | change the sort |
+| <Kbd>r</Kbd> | reload |
+| <Kbd>space</Kbd> <Kbd>a</Kbd> <Kbd>A</Kbd> | mark a row, mark all, clear marks |
+| <Kbd>n</Kbd> <Kbd>w</Kbd> | open a tab, close it |
+| <Kbd>tab</Kbd> <Kbd>shift+tab</Kbd> | next and previous tab |
+
+## In one place only
+
+| Where | Keys | Does |
+| --- | --- | --- |
+| Chat | <Kbd>enter</Kbd> | write; again to send |
+| Chat | <Kbd>esc</Kbd> | stop writing |
+| Rooms | <Kbd>i</Kbd> | [inspect the room](/docs/inspecting/#inside-a-room) |
+| Audit, room timeline | <Kbd>o</Kbd> | load older |
+| Logs | <Kbd>f</Kbd> <Kbd>p</Kbd> <Kbd>v</Kbd> <Kbd>t</Kbd> <Kbd>m</Kbd> <Kbd>d</Kbd> | [follow, pause, level, module, search, debug](/docs/inspecting/#logs) |
+| Tasks in the footer | <Kbd>esc</Kbd> | cancel the task |

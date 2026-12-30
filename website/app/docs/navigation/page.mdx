@@ -1,28 +1,45 @@
-export const metadata = { title: "Finding your way" };
+export const metadata = {
+  title: "Finding your way",
+  description: "The console's panels, tabs, filters and marks.",
+};
 
 # Finding your way
+
+The console is a list of sections, a table for the open one, and the details of the row you are on. The bottom line always shows the keys that work where you are.
 
 <Media src="overview.png" alt="The phantom console's layout" />
 
 ## The layout
 
-- **Sections** on the left: Chat, then the server (Overview, Services, API, Rooms, Users, Devices, Tokens, Federation, Appservices, Media), then operations (Tasks, Reports, Logs, Settings).
-- **The table** in the middle, for the open section. The footer shows your position, and how the rows are sorted — or why they aren't live.
-- **The inspector** on the right, with every detail of the row under the cursor.
-- **The footer**: running tasks, a summary of the selection, and the connection.
+| Panel | Shows |
+| --- | --- |
+| **Sections**, left | Chat; the server: Overview, Services, API, Rooms, Users, Devices, Tokens, Federation, Appservices, Media; operations: Tasks, Reports, Audit, Logs, Settings |
+| **The table**, middle | the open section. Its bottom edge shows your position and the sort order, or why the rows aren't live |
+| **The inspector**, right | every detail of the row under the cursor, on a terminal at least 110 columns wide |
+| **The footer** | running tasks and the connection. On a narrower terminal, a short summary of the row takes the inspector's place |
+| **The key line**, bottom | the keys that do something where you are |
+
+The terminal must be at least 80 columns by 24 rows.
+
+A coloured dot beside a state tells you how it is: green is fine, amber needs a look, red is a problem. When a list is longer than its panel, a mark on the panel's right edge shows how far down you are.
 
 ## Moving around
 
-Focus moves between the sections, the table and the task box with <Kbd>L</Kbd> and <Kbd>H</Kbd> (or <Kbd>ctrl+→</Kbd> and <Kbd>ctrl+←</Kbd>). Within a list, <Kbd>j</Kbd> / <Kbd>k</Kbd> or the arrows move, <Kbd>g</Kbd> and <Kbd>G</Kbd> jump to the ends, <Kbd>enter</Kbd> opens.
+- <Kbd>j</Kbd> and <Kbd>k</Kbd>, or the arrows, move through a list. <Kbd>g</Kbd> and <Kbd>G</Kbd> jump to its ends.
+- <Kbd>L</Kbd> and <Kbd>H</Kbd>, or <Kbd>ctrl+→</Kbd> and <Kbd>ctrl+←</Kbd>, move between the sections, the table and the tasks.
+- <Kbd>enter</Kbd> opens a section, or offers what can be done to a row.
+- <Kbd>esc</Kbd> closes whatever is open.
 
 ## Tabs
 
-<Kbd>n</Kbd> opens the section as another tab beside the current one, <Kbd>tab</Kbd> and <Kbd>shift+tab</Kbd> move between tabs, <Kbd>w</Kbd> closes one. Up to three fit, if the terminal is wide enough.
+<Kbd>n</Kbd> opens another tab, so you can keep the rooms beside the users. <Kbd>tab</Kbd> and <Kbd>shift+tab</Kbd> move between tabs, and <Kbd>w</Kbd> closes one. Up to three fit on a wide enough terminal.
 
-## Filter, sort, refresh
+## Filter, sort and refresh
 
-- <Kbd>/</Kbd> filters the rows as you type; <Kbd>esc</Kbd> clears it.
-- <Kbd>s</Kbd> sorts by the next column, ascending then descending, then back to the server's order.
-- <Kbd>r</Kbd> fetches the section again. The open section also refreshes with every probe.
+- <Kbd>/</Kbd> filters the rows as you type. <Kbd>enter</Kbd> keeps the filter and returns to the rows; <Kbd>esc</Kbd> clears it.
+- <Kbd>s</Kbd> sorts by the next column, ascending then descending, and ends back at the server's own order.
+- <Kbd>r</Kbd> fetches the section again. The open section also refreshes by itself every ten seconds or so.
 
-<Kbd>?</Kbd> shows every key.
+## Marks
+
+<Kbd>space</Kbd> marks a row, <Kbd>a</Kbd> marks every row shown, and <Kbd>A</Kbd> clears the marks. They help you keep your place in a long list; actions still apply to the row under the cursor.

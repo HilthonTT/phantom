@@ -1,0 +1,143 @@
+export const metadata = {
+  title: "Deployment",
+  description: "TLS, delegation, health checks, backups and metrics.",
+};
+
+# Deployment
+
+There is no container image, release binary or service unit yet, so a deployment means [building from source](/docs/installation/). This page covers what to set up around the binary.
+
+<Callout type="warn">
+phantom is early. Read [status & limits](/docs/status/) before you run it for other people.
+</Callout>
+
+## Before you start
+
+- **Choose `server_name` carefully.** It is part of every user and room ID, and can't change later.
+- **Turn on backups** before anyone relies on the server.
+- **Keep registration behind a token**, or closed.
+
+A starting point:
+
+```toml
+[global]
+server_name = "example.com"
+database_path = "/var/lib/phantom"
+
+allow_registration = true
+registration_token_file = "/etc/phantom/registration-token"
+
+well_known_client = "https://matrix.example.com"
+well_known_server = "matrix.example.com:443"
+
+database_backup_path = "/var/backups/phantom"
+database_backups_to_keep = 7
+database_backup_interval_s = 86400
+```
+
+## TLS
+
+### Behind a reverse proxy
+
+phantom listens on `localhost:8008` over plain HTTP, ready for a proxy on the same machine that handles TLS. Send it everything under `/_matrix`, `/_phantom` and `/.well-known/matrix`.
+
+```text
+# Caddyfile
+matrix.example.com {
+    reverse_proxy localhost:8008
+}
+```
+
+Login and registration limits are counted per client address. phantom believes a proxy's forwarding headers only when the proxy connects over loopback. If yours runs on another machine or in another container, set `ip_source`, or every client will share the proxy's limit:
+
+```toml
+[global]
+ip_source = "RightmostXForwardedFor"   # or "XRealIp", "CfConnectingIp", …
+```
+
+Set it only if clients can't reach phantom directly, since the header is then trusted.
+
+### Directly
+
+Name a certificate and key to have phantom serve HTTPS itself, HTTP/2 included:
+
+```toml
+[global]
+address = "0.0.0.0"
+port = [8008, 8448]
+
+[global.tls]
+certs = "/etc/letsencrypt/live/example.com/fullchain.pem"
+key = "/etc/letsencrypt/live/example.com/privkey.pem"
+ports = [8448]     # leave this out to use TLS on every port
+```
+
+After renewing a certificate, send the server `SIGUSR1`. It loads the new one without a restart, and keeps the old one if the new one can't be read.
+
+## Delegation
+
+To have user IDs end in `example.com` while the server runs at `matrix.example.com`, set the two `well_known` options and make `https://example.com/.well-known/matrix/` reach phantom.
+
+| Option | Answers |
+| --- | --- |
+| `well_known_client` | `/.well-known/matrix/client`, which tells clients the server's URL |
+| `well_known_server` | `/.well-known/matrix/server`, which tells other servers its host and port |
+| `well_known_support_*` | `/.well-known/matrix/support`, your contact details |
+
+## Backups
+
+Set `database_backup_path` to allow backups. They run while the server does.
+
+- Take one with `:backup` in the console or `!admin server backup`.
+- `database_backup_interval_s` takes them on a schedule, counted from the newest backup, so restarts don't postpone it.
+- Each backup removes the oldest ones beyond `database_backups_to_keep`, which must be at least 1.
+
+The console's Overview shows the last backup and when the next one is due.
+
+<Callout>
+A backup covers the database, not the uploaded files. Back up the media directory as well, and copy both off the machine.
+</Callout>
+
+## Health checks
+
+```sh
+phantom-server -c /etc/phantom/phantom.toml --health-check
+```
+
+This probes the running server over loopback and exits with zero when it answers. Give it the same config as the server.
+
+## Metrics
+
+Prometheus metrics are off by default. Protect them with a token, or give them a listener only your scraper can reach:
+
+```toml
+[global]
+allow_metrics = true
+metrics_token = "a-long-random-string"
+# metrics_address = "127.0.0.1:9090"   # or a separate listener
+```
+
+```yaml
+scrape_configs:
+  - job_name: phantom
+    scheme: https
+    authorization:
+      type: Bearer
+      credentials: a-long-random-string
+    static_configs:
+      - targets: ["matrix.example.com:443"]
+```
+
+The server won't start with metrics on and neither option set. The metrics worth an alert:
+
+| Metric | Tells you |
+| --- | --- |
+| `phantom_http_requests_duration_seconds` | how long requests take, by route, method and status |
+| `phantom_sending_queue_events` | outgoing events waiting; growth means a server or bridge isn't answering |
+| `phantom_sending_transactions_total` | outgoing transactions, sent and failed |
+| `phantom_database_*` | cache use, table sizes, pending compaction, the last backup |
+| `phantom_tasks` | admin tasks by status |
+
+## systemd
+
+Built with `--features phantom-service/systemd`, the server tells systemd when a reload starts and finishes, for a `Type=notify` unit. The repository doesn't ship a unit file yet.

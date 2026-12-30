@@ -1,4 +1,7 @@
-export const metadata = { title: "Admin commands" };
+export const metadata = {
+  title: "Admin commands",
+  description: "Run the server from the admin room with !admin.",
+};
 
 # Admin commands
 
@@ -38,9 +41,10 @@ Admins can run the server from the admin room, `#admins:<server_name>`, by sendi
 | `reports list` · `dismiss <id>` | abuse reports |
 | `appservices list` | registered appservices |
 | `server status` · `services` · `tasks` · `logs [--limit N]` · `config [filter]` | the server's state |
+| `tasks list` · `cancel <id>` | long jobs, and stopping one |
 | `server reload` · `backup` · `restart` · `shutdown` | act on the server |
 
-Shutting down or deleting a room, purging history or media, quarantining a room's media, and backing up, run as tasks. `!admin server tasks` shows how each one went.
+Shutting down or deleting a room, purging history or media, quarantining a room's media, and backing up, run as tasks. `!admin tasks list` shows how each one went, and `!admin tasks cancel <id>` stops one that is running. Every command that changes something is kept in the [audit log](/docs/inspecting/#the-audit-log).
 
 ## Elsewhere than the admin room
 

@@ -1,0 +1,86 @@
+export const metadata = {
+  title: "Troubleshooting",
+  description: "Common problems with the server and the console, and their causes.",
+};
+
+# Troubleshooting
+
+Start with the log. The server prints it as it runs, and the console's [Logs section](/docs/inspecting/#logs) shows the last thousand lines.
+
+## Building
+
+### `libclang` can't be found
+
+RocksDB's bindings need it. Install your platform's [packages](/docs/installation/#system-packages); on Debian and Ubuntu that is `libclang-dev`.
+
+### The first build takes very long
+
+RocksDB is compiled from source, which takes several minutes and a few gigabytes. Later builds reuse it.
+
+## Starting the server
+
+### It refuses to start
+
+The last line names the option at fault. The usual ones:
+
+| Cause | Fix |
+| --- | --- |
+| `server_name` missing or invalid | use a bare domain, without `https://` |
+| `registration_token` is empty | set one, or remove the line |
+| `registration_token_file` can't be read | check the path and its permissions |
+| `tls.certs` without `tls.key`, or the reverse | set both |
+| metrics on without protection | set `metrics_token` or `metrics_address` |
+
+### An option has no effect
+
+Options go under `[global]`. An unknown key isn't an error, but is logged as a warning at startup, so look there for a typo. Environment variables and `-O` override the file.
+
+## Accounts
+
+### Registration is refused
+
+It is closed unless `allow_registration` is on. If a token is required, the client must support entering one.
+
+### Nobody is an admin
+
+The first account to register becomes admin, but only if the admin room exists. With `create_admin_room` off, no room is made. Otherwise start the server once with a command:
+
+```sh
+phantom-server -c phantom.toml --execute "users make-admin ada"
+```
+
+### `M_LIMIT_EXCEEDED` when signing in
+
+Logins and wrong passwords are limited per address and per account; wait the time the answer gives. If every user hits the limit together, phantom is seeing your proxy's address as theirs: [set `ip_source`](/docs/deployment/#behind-a-reverse-proxy).
+
+## The console
+
+### The sections show sample data
+
+You aren't signed in as an admin. The Connection box says who you are; `:login` signs in as someone else.
+
+### It says unreachable
+
+Check the address. The console uses `--server`, then `$PHANTOM_SERVER`, then `http://localhost:8008`. A bare `host:port` means plain HTTP, so write `https://` for a TLS server.
+
+### It only shows a warning about size
+
+The terminal is smaller than 80 columns by 24 rows. The inspector needs 110 columns.
+
+### Messages in a room can't be read
+
+The room is end-to-end encrypted, and the console can't decrypt. Use another client for it.
+
+## Federation
+
+### A server stays unreachable
+
+Open it in the Federation section to see the last error and how many requests failed. Check that it isn't blocked, and that your own [delegation](/docs/deployment/#delegation) answers from outside.
+
+### A room is out of step with other servers
+
+[Inspect the room](/docs/inspecting/#inside-a-room) and look at its extremities and servers.
+
+## Still stuck?
+
+[Open an issue](https://github.com/HilthonTT/phantom/issues) with the version from the Overview section and the log lines around the problem. Remove tokens and personal details first. Report a vulnerability [privately](https://github.com/HilthonTT/phantom/blob/main/SECURITY.md) instead.
