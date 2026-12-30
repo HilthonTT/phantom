@@ -1,13 +1,11 @@
-use std::cmp;
-
 use axum::extract::State;
 use futures::{
     FutureExt, StreamExt, TryFutureExt,
     future::{join, join4, join5},
 };
 use phantom_core::{
-    Err, Error, Result, err, future::TryExt as TryFutureExtExt, info, math::Expected,
-    matrix::Event, stream::ReadyExt, stream::WidebandExt, warn,
+    Err, Error, Result, err, future::TryExt as TryFutureExtExt, info,
+    math::usize_from_ruma_bounded, matrix::Event, stream::ReadyExt, stream::WidebandExt, warn,
 };
 use phantom_service::{Services, ops::moderation::Restriction};
 use ruma::{
@@ -197,7 +195,7 @@ pub(crate) async fn get_public_rooms_filtered_helper(
     }
 
     // Use limit or else 10, with maximum 100
-    let limit: usize = limit.map_or(10_u64, u64::from).try_into()?;
+    let limit = limit.map_or(10, |limit| usize_from_ruma_bounded(limit, 10, 100).max(1));
     let mut num_since: usize = 0;
 
     if let Some(s) = &since {
@@ -279,7 +277,13 @@ pub(crate) async fn get_public_rooms_filtered_helper(
         .collect()
         .await;
 
-    all_rooms.sort_by_key(|r| cmp::Reverse(r.num_joined_members));
+    // `since` is an offset, so rooms of one size need an order of their own to
+    // stay on the same page from one request to the next.
+    all_rooms.sort_by(|a, b| {
+        b.num_joined_members
+            .cmp(&a.num_joined_members)
+            .then_with(|| a.room_id.cmp(&b.room_id))
+    });
 
     let total_room_count_estimate = UInt::try_from(all_rooms.len())
         .unwrap_or_else(|_| uint!(0))
@@ -292,7 +296,7 @@ pub(crate) async fn get_public_rooms_filtered_helper(
     let next_batch = chunk
         .len()
         .ge(&limit)
-        .then_some(format!("n{}", num_since.expected_add(limit)));
+        .then(|| format!("n{}", num_since.saturating_add(limit)));
 
     let mut public_rooms = get_public_rooms_filtered::v3::Response::new();
     public_rooms.chunk = chunk;

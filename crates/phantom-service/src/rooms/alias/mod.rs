@@ -107,7 +107,34 @@ pub async fn remove_alias(&self, alias: &RoomAliasId) -> Result {
         return Err!(Request(NotFound("Alias does not exist or is invalid.")));
     };
 
-    let prefix = (&room_id, Interfix);
+    self.unlist_alias(alias, &room_id).await;
+
+    self.db.alias_roomid.remove(localpart.as_bytes())?;
+    self.db.alias_userid.remove(localpart.as_bytes())?;
+
+    Ok(())
+}
+
+/// Points a room's alias at another room, as when the room is upgraded.
+#[implement(Service)]
+#[tracing::instrument(skip(self), level = "debug")]
+pub async fn move_alias(
+    &self,
+    alias: &RoomAliasId,
+    from: &RoomId,
+    to: &RoomId,
+    user_id: &UserId,
+) -> Result {
+    self.set_alias_by(alias, to, user_id)?;
+    self.unlist_alias(alias, from.as_bytes()).await;
+
+    Ok(())
+}
+
+/// Drops an alias from the ones listed for a room, leaving where it points.
+#[implement(Service)]
+async fn unlist_alias(&self, alias: &RoomAliasId, room_id: &[u8]) {
+    let prefix = (room_id, Interfix);
     let prefix = serialize_to_vec(prefix).expect("failed to serialize prefix");
     self.db
         .aliasid_alias
@@ -119,11 +146,6 @@ pub async fn remove_alias(&self, alias: &RoomAliasId) -> Result {
             }
         })
         .await;
-
-    self.db.alias_roomid.remove(localpart.as_bytes())?;
-    self.db.alias_userid.remove(localpart.as_bytes())?;
-
-    Ok(())
 }
 
 #[implement(Service)]

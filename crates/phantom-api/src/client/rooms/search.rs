@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use axum::extract::State;
 use futures::{FutureExt, Stream, StreamExt, TryFutureExt, TryStreamExt, future::join};
 use phantom_core::{
-    Err, Result, at, is_true,
+    Err, Result, at, err, is_true,
     math::usize_from_ruma_bounded,
     matrix::PduEvent,
     stream::{IterStream, ReadyExt, TryIgnore, WidebandExt},
@@ -76,7 +76,8 @@ async fn category_room_events(
 
     let next_batch: usize = next_batch
         .map(str::parse)
-        .transpose()?
+        .transpose()
+        .map_err(|_| err!(Request(InvalidParam("Invalid `next_batch` token."))))?
         .unwrap_or(0)
         .min(limit.saturating_mul(BATCH_MAX));
 
@@ -140,6 +141,16 @@ async fn category_room_events(
         .collect()
         .await;
 
+    // The token is how far to skip into each room, so it moves on by the limit
+    // each room was given, while some room filled it and the cap allows.
+    let next_batch = results
+        .iter()
+        .any(|(_, _, found)| found.len() >= limit)
+        .then(|| next_batch.saturating_add(limit))
+        .filter(|next| *next <= limit.saturating_mul(BATCH_MAX))
+        .as_ref()
+        .map(ToString::to_string);
+
     let results: Vec<SearchResult> = results
         .into_iter()
         .map(at!(2))
@@ -161,11 +172,6 @@ async fn category_room_events(
         .split_terminator(|c: char| !c.is_alphanumeric())
         .map(str::to_lowercase)
         .collect();
-
-    let next_batch = (results.len() >= limit)
-        .then_some(next_batch.saturating_add(results.len()))
-        .as_ref()
-        .map(ToString::to_string);
 
     let mut room_events = ResultRoomEvents::new();
     room_events.count = Some(total);

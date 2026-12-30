@@ -74,6 +74,11 @@ impl Service {
         self.db
             .roomid_inviteviaservers
             .raw_stream_prefix(room_id.as_bytes())
+            // One room's ID can be the start of another's.
+            .ready_filter(|row| {
+                row.as_ref()
+                    .is_ok_and(|(key, _)| *key == room_id.as_bytes())
+            })
             .map(phantom_database::store::keyval::result_deserialize::<Ignore, Vec<&str>>)
             .ignore_err()
             .map(|(_, servers): KeyVal<'_>| servers)

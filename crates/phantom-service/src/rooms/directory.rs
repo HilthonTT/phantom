@@ -1,4 +1,4 @@
-use std::{cmp::Reverse, sync::Arc};
+use std::sync::Arc;
 
 use futures::{FutureExt, Stream, StreamExt, TryFutureExt, future::join, stream::FuturesUnordered};
 use phantom_core::{Err, Result, err, implement, stream::TryIgnore};
@@ -132,7 +132,13 @@ pub async fn public_rooms_page(
         })
         .collect();
 
-    rooms.sort_by_key(|chunk| Reverse(chunk.num_joined_members));
+    // `since` is an offset, so rooms of one size need an order of their own to
+    // stay on the same page from one request to the next.
+    rooms.sort_by(|a, b| {
+        b.num_joined_members
+            .cmp(&a.num_joined_members)
+            .then_with(|| a.room_id.cmp(&b.room_id))
+    });
 
     let total_room_count_estimate = UInt::try_from(rooms.len()).ok();
 

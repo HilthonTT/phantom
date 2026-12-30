@@ -193,7 +193,18 @@ impl Service {
             .await;
 
         for alias in &local_aliases {
-            self.services.alias.remove_alias(alias).await.log_err().ok();
+            // An alias an upgrade moved can still be listed here on an older
+            // database; it is the new room's now.
+            let moved = self
+                .services
+                .alias
+                .resolve_local_alias(alias)
+                .await
+                .is_ok_and(|current| current != *room_id);
+
+            if !moved {
+                self.services.alias.remove_alias(alias).await.log_err().ok();
+            }
         }
 
         debug!(%room_id, "Unpublishing the room from the directory");
