@@ -102,7 +102,11 @@ pub(crate) async fn get_profile_information_route(
 
 /// Profile fields kept in their own tables rather than the generic profile-key
 /// table.
-const DEDICATED_PROFILE_FIELDS: [&str; 3] = ["displayname", "avatar_url", BLURHASH_FIELD];
+const DEDICATED_PROFILE_FIELDS: [&str; 4] =
+    ["displayname", "avatar_url", BLURHASH_FIELD, TIMEZONE_FIELD];
+
+/// Stored under its unstable name, which the generic table answers for.
+const TIMEZONE_FIELD: &str = "m.tz";
 
 const BLURHASH_FIELD: &str = "xyz.amorgan.blurhash";
 
@@ -117,6 +121,7 @@ async fn profile_field(services: &Services, user_id: &UserId, field: &str) -> Op
             .ok()
             .map(|url| url.to_string().into()),
         BLURHASH_FIELD => profile.blurhash(user_id).await.ok().map(Into::into),
+        TIMEZONE_FIELD => profile.timezone(user_id).await.ok().map(Into::into),
         field => profile.profile_key(user_id, field).await.ok(),
     }
 }

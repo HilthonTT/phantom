@@ -51,7 +51,14 @@ pub(crate) async fn claim_keys_route(
     let mut failures = Failures::new();
     while let Some((server, response)) = pending.next().await {
         match response {
-            Ok(response) => one_time_keys.extend(response.one_time_keys),
+            // A server speaks for its own users only: anything else it sends
+            // would replace another user's keys with its own.
+            Ok(response) => one_time_keys.extend(
+                response
+                    .one_time_keys
+                    .into_iter()
+                    .filter(|(user_id, _)| user_id.server_name() == server),
+            ),
             Err(e) => record_failure(&mut failures, &server, &e),
         }
     }

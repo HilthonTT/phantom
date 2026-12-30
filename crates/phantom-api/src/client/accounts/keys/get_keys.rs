@@ -82,7 +82,19 @@ async fn remote_keys(services: &Services, remote: DeviceLists, keys: &mut LocalK
     let mut failures = Failures::new();
     while let Some((server, response)) = pending.next().await {
         match response {
-            Ok(response) => {
+            Ok(mut response) => {
+                // A server speaks for its own users only: anything else it
+                // sends would replace another user's keys with its own.
+                response
+                    .device_keys
+                    .retain(|user_id, _| user_id.server_name() == server);
+                response
+                    .master_keys
+                    .retain(|user_id, _| user_id.server_name() == server);
+                response
+                    .self_signing_keys
+                    .retain(|user_id, _| user_id.server_name() == server);
+
                 keys.device_keys.extend(response.device_keys);
                 keys.master_keys.extend(response.master_keys);
                 keys.self_signing_keys.extend(response.self_signing_keys);

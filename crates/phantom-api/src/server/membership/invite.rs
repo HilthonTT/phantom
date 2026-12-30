@@ -79,7 +79,8 @@ pub(crate) async fn create_invite_route(
 
     drop(federation_lock);
 
-    if recorded {
+    // An ignored sender's invite is not recorded, so nothing may announce it.
+    if recorded && !services.users.user_is_ignored(&sender, &invited_user).await {
         notify_pushers(&services, &invited_user, &pdu).await;
         notify_appservices(&services, &invited_user, &pdu).await;
     }
