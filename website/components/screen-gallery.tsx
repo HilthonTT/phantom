@@ -8,7 +8,7 @@ const screens = [
   { id: "overview", label: "Overview", note: "The server at a glance: version, uptime, sizes, the last backup." },
   { id: "users", label: "Users", note: "Every local account, who is an admin, and when each was last seen." },
   { id: "rooms", label: "Rooms", note: "Every room the server knows, with members, version and visibility." },
-  { id: "federation", label: "Federation", note: "The servers you share rooms with, and how reaching each one goes." },
+  { id: "tokens", label: "Tokens", note: "Registration tokens: who may still sign up, and until when." },
   { id: "media", label: "Media", note: "The media store by size, type and uploader." },
   { id: "services", label: "Services", note: "Every service in the server, its worker and its last error." },
   { id: "reports", label: "Reports", note: "Abuse reports from your users, to act on or dismiss." },
