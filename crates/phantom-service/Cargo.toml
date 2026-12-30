@@ -156,7 +156,7 @@ libc = { version = "0.2.189", optional = true }
 
 [dev-dependencies]
 # Building a `Config` in tests the way the server does, from a TOML string.
-figment = { version = "0.10.19", default-features = false, features = ["env", "toml"] }
+figment = { version = "0.11.0", default-features = false, features = ["env", "toml"] }
 # A real database is opened under a temporary directory for the storage tests.
 tempfile = "3.27.0"
 tokio = { version = "1.54.1", default-features = false, features = ["macros", "rt"] }

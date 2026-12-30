@@ -15,7 +15,7 @@ use axum::serve::Listener;
 use phantom_core::{Result, debug, err, error, info, runtime::server::Server as CoreServer, warn};
 use rustls::{
     ServerConfig,
-    crypto::ring,
+    crypto::aws_lc_rs,
     pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject},
 };
 use tokio::{
@@ -110,7 +110,7 @@ fn server_config(certs: &Path, key: &Path) -> Result<ServerConfig> {
 
     // Both ring and aws-lc-rs end up compiled into rustls through other
     // crates, and with two providers present rustls will not pick one itself.
-    let mut config = ServerConfig::builder_with_provider(Arc::new(ring::default_provider()))
+    let mut config = ServerConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
         .with_safe_default_protocol_versions()
         .and_then(|builder| builder.with_no_client_auth().with_single_cert(chain, key))
         .map_err(|e| err!(Config("tls", "{e}")))?;
