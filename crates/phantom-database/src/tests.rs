@@ -13,7 +13,7 @@ use phantom_core::{
 use tempfile::TempDir;
 
 use crate::{
-    Database, Deserialized, Interfix, Txn,
+    Database, Deserialized, Interfix, Json, Txn,
     engine::descriptor::{self, Descriptor},
     store::keyval::serialize_key,
 };
@@ -98,6 +98,43 @@ async fn a_written_value_reads_back() {
 
     let owned: (String,) = handle.deserialized().expect("deserialized");
     assert_eq!(owned, ("value".to_owned(),));
+}
+
+#[tokio::test]
+async fn a_json_value_of_any_kind_reads_back() {
+    use serde_json::{Value, json};
+
+    let test = db();
+    let map = &test.db["random"];
+
+    for value in [
+        json!("hi"),
+        json!(5),
+        json!(true),
+        json!(null),
+        json!({"a": [1, "b"]}),
+        json!(["x", 2]),
+    ] {
+        map.put(("key",), Json(&value)).expect("written");
+
+        let read: Value = map
+            .qry(&("key",))
+            .await
+            .expect("found")
+            .deserialized()
+            .expect("deserialized");
+        assert_eq!(read, value);
+    }
+
+    // Text that was written bare is itself, not JSON.
+    map.put_raw(("key",), "Europe/Brussels").expect("written");
+    let read: Value = map
+        .qry(&("key",))
+        .await
+        .expect("found")
+        .deserialized()
+        .expect("deserialized");
+    assert_eq!(read, json!("Europe/Brussels"));
 }
 
 #[tokio::test]

@@ -399,11 +399,13 @@ impl<'a, 'de: 'a> de::Deserializer<'de> for &'a mut Deserializer<'de> {
 		tracing::instrument(level = "trace", skip_all, fields(?self.buf))
 	)]
     fn deserialize_any<V: Visitor<'de>>(self, visitor: V) -> Result<V::Value> {
-        debug_assert_eq!(
-            type_name::<V>(),
-            "serde_json::value::de::<impl serde::de::Deserialize for \
-			 serde_json::value::Value>::deserialize::ValueVisitor",
-            "deserialize_any: type not expected"
+        // Which serde crate the impl names itself after has changed between
+        // releases, so only the type and its visitor are looked for.
+        debug_assert!(
+            type_name::<V>().contains("serde_json::value::Value")
+                && type_name::<V>().ends_with("ValueVisitor"),
+            "deserialize_any: type not expected: {}",
+            type_name::<V>()
         );
 
         match self.record_peek_byte() {
@@ -412,7 +414,15 @@ impl<'a, 'de: 'a> de::Deserializer<'de> for &'a mut Deserializer<'de> {
                 .deserialize_seq(visitor)
                 .map_err(Into::into),
 
-            _ => self.deserialize_str(visitor),
+            // A scalar written through `Json` is quoted JSON, and one written
+            // raw, as a time zone is, is the bare text.
+            _ => {
+                let record = self.record_next();
+                match serde_json::from_slice::<serde_json::Value>(record) {
+                    Ok(value) => value.deserialize_any(visitor).map_err(Into::into),
+                    Err(_) => visitor.visit_borrowed_str(str::from_utf8(record)?),
+                }
+            }
         }
     }
 }
