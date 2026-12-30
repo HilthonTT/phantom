@@ -25,12 +25,9 @@ func (m Model) Render(row resource.Row, ok bool, focused bool) string {
 	p.SetTitle("Summary")
 
 	if !ok || len(row.Detail) == 0 {
-		p.AddLine("")
 		p.AddLine(m.theme.Faint.Render(detail.Indent + "nothing selected"))
 		return p.Render()
 	}
-
-	p.AddLine("")
 
 	if hidden := detail.Fill(p, m.theme, row.Detail, labelWidth); hidden > 0 {
 		p.SetInfo("+" + strconv.Itoa(hidden) + " more")

@@ -35,6 +35,8 @@ func StartServer(bin string, port int) (*Server, error) {
 		return nil, err
 	}
 
+	// Everybody registers and signs in at once from one address, which the
+	// server's limits are there to stop; 0 turns them off.
 	config := fmt.Sprintf(`[global]
 server_name = %q
 database_path = %q
@@ -42,6 +44,8 @@ database_backup_path = %q
 port = %d
 allow_registration = true
 registration_token = %q
+registration_rc_per_second = 0
+login_rc_per_second = 0
 `, serverName, filepath.Join(dir, "db"), filepath.Join(dir, "backups"), port, regToken)
 
 	path := filepath.Join(dir, "phantom.toml")

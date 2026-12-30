@@ -52,7 +52,7 @@ func Services(services []client.AdminService, now time.Time) resource.Listing {
 		Sort: "name",
 		Columns: []resource.Column{
 			{Title: "Service", Width: 26},
-			{Title: "State", Width: 9},
+			{Title: "State", Width: 9, State: true},
 			{Title: "Purpose", Flex: true},
 		},
 		Rows: rows,
@@ -208,7 +208,7 @@ func Federation(peers []client.Peer, now time.Time) resource.Listing {
 		Sort: "failing first, then last contact",
 		Columns: []resource.Column{
 			{Title: "Server", Flex: true},
-			{Title: "Health", Width: 13},
+			{Title: "Health", Width: 13, State: true},
 			{Title: "Queue", Width: 6, Right: true},
 			{Title: "Rooms", Width: 7, Right: true},
 			{Title: "Last contact", Width: 14, Right: true},
@@ -321,7 +321,7 @@ func Logs(lines []client.LogLine, now time.Time) resource.Listing {
 		Sort: "newest first",
 		Columns: []resource.Column{
 			{Title: "Time", Width: 10},
-			{Title: "Level", Width: 7},
+			{Title: "Level", Width: 7, State: true},
 			{Title: "Target", Width: 24},
 			{Title: "Message", Flex: true},
 		},

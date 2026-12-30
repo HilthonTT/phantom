@@ -125,8 +125,27 @@ fn error_message(body: &[u8]) -> String {
 }
 
 /// The subcommands that only read, which are left out of the log.
-const READS: [&str; 8] = [
-    "list", "info", "devices", "status", "services", "config", "logs", "tasks",
+const READS: [&str; 10] = [
+    "list",
+    "info",
+    "devices",
+    "status",
+    "services",
+    "config",
+    "logs",
+    "tasks",
+    "blocks",
+    "quarantined",
+];
+
+/// The options followed by a value, which is not the command's target.
+const VALUED: [&str; 6] = [
+    "--reason",
+    "--days",
+    "--before-event",
+    "--before-ts",
+    "--uses",
+    "--expires-in",
 ];
 
 /// Records an `!admin` command, given as clap parsed it, unless it only
@@ -161,8 +180,17 @@ fn command_action(argv: &[String]) -> Option<(String, String)> {
         return None;
     }
 
-    let target = words
-        .find(|word| !word.starts_with('-'))
+    let mut target = None;
+    while let Some(word) = words.next() {
+        if VALUED.contains(&word.as_str()) {
+            words.next();
+        } else if !word.starts_with('-') {
+            target = Some(word);
+            break;
+        }
+    }
+
+    let target = target
         .map(|word| match SECRET_GROUPS.contains(&group.as_str()) {
             true => WITHHELD.to_owned(),
             false => word.clone(),
@@ -220,6 +248,8 @@ mod tests {
             "!admin users devices bob",
             "!admin server logs --limit 5",
             "!admin server tasks",
+            "!admin federation blocks",
+            "!admin media quarantined",
         ] {
             assert_eq!(command_action(&argv(line)), None, "{line}");
         }
@@ -233,6 +263,25 @@ mod tests {
         ] {
             let (_, target) = command_action(&argv(line)).expect("a change is recorded");
             assert_eq!(target, "(withheld)", "{line}");
+        }
+    }
+
+    #[test]
+    fn an_options_value_is_not_the_target() {
+        for (line, want) in [
+            (
+                "!admin federation block --reason spam evil.test",
+                "evil.test",
+            ),
+            ("!admin rooms purge-history --days 30 !r:test", "!r:test"),
+            (
+                "!admin federation block --reason=spam evil.test",
+                "evil.test",
+            ),
+            ("!admin media purge-remote --days 90", ""),
+        ] {
+            let (_, target) = command_action(&argv(line)).expect("a change is recorded");
+            assert_eq!(target, want, "{line}");
         }
     }
 

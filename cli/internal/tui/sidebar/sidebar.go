@@ -1,6 +1,7 @@
 package sidebar
 
 import (
+	"slices"
 	"strings"
 
 	"charm.land/bubbles/v2/textinput"
@@ -73,6 +74,20 @@ func (m *Model) StopFiltering() {
 	m.filter.Blur()
 	m.filter.SetValue("")
 	m.cursor = 0
+}
+
+// AcceptFilter ends filtering with the cursor on the section it had
+// reached, reporting whether there was one.
+func (m *Model) AcceptFilter() bool {
+	chosen, ok := m.Selected()
+	if !ok {
+		return false
+	}
+
+	m.StopFiltering()
+	m.cursor = max(slices.Index(resource.Sections(), chosen), 0)
+
+	return true
 }
 
 func (m *Model) UpdateFilter(msg tea.Msg) tea.Cmd {

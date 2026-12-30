@@ -329,7 +329,7 @@ func (s *Store) members(r *room) []resource.Member {
 			continue
 		}
 
-		name := content.DisplayName
+		name := resource.Line(content.DisplayName)
 		if name == "" {
 			name = localpart(id)
 		}
@@ -391,7 +391,7 @@ func (r *room) stringState(eventType, field string) string {
 
 	value, _ := content[field].(string)
 
-	return value
+	return resource.Line(value)
 }
 
 func presenceOf(ev client.Event) resource.Presence {

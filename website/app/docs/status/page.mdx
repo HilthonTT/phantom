@@ -1,4 +1,7 @@
-export const metadata = { title: "Status & limits" };
+export const metadata = {
+  title: "Status & limits",
+  description: "What works in phantom today, and what does not yet.",
+};
 
 # Status & limits
 
@@ -16,7 +19,7 @@ phantom is early. This page says plainly what works and what doesn't, so you can
 - HTTPS served directly when `[global.tls]` is set.
 - The admin room, the first account becoming admin, and [`!admin` commands](/docs/admin-commands/).
 - Adding and verifying phone numbers by text message, through an [SMS gateway](/docs/configuration/#phone-numbers).
-- Blocking servers, quarantining media and cancelling admin tasks while the server runs.
+- Blocking servers, quarantining media and cancelling admin tasks while the server runs. See [moderation](/docs/moderation/).
 - The admin API and every console section.
 
 ## Doesn't, yet

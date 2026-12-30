@@ -187,7 +187,9 @@ pub async fn set_pusher(
             self.db
                 .senderkey_pusher
                 .put((sender, pushkey), Json(pusher))?;
-            self.db.pushkey_deviceid.insert(pushkey, sender_device)?;
+            self.db
+                .pushkey_deviceid
+                .put_raw((sender, pushkey), sender_device)?;
         }
         set_pusher::v3::PusherAction::Delete(ids) => {
             self.delete_pusher(sender, ids.pushkey.as_str())?;
@@ -222,9 +224,9 @@ async fn delete_pusher_for_others(&self, sender: &UserId, pusher: &Pusher) -> Re
 
     for (user, pushkey) in others {
         debug!(%user, %pushkey, "Removing pusher taken over by another user");
-        self.db
-            .senderkey_pusher
-            .del((user.as_str(), pushkey.as_str()))?;
+        let key = (user.as_str(), pushkey.as_str());
+        self.db.senderkey_pusher.del(key)?;
+        self.db.pushkey_deviceid.del(key)?;
     }
 
     Ok(())
@@ -233,13 +235,20 @@ async fn delete_pusher_for_others(&self, sender: &UserId, pusher: &Pusher) -> Re
 #[implement(Service)]
 pub fn delete_pusher(&self, sender: &UserId, pushkey: &str) -> Result {
     self.db.senderkey_pusher.del((sender, pushkey))?;
-    self.db.pushkey_deviceid.remove(pushkey)?;
+    self.db.pushkey_deviceid.del((sender, pushkey))?;
 
     Ok(())
 }
 
+/// The device a user registered a pushkey from. Rows from before the user was
+/// part of the key are found by the pushkey alone.
 #[implement(Service)]
-pub async fn get_pusher_device(&self, pushkey: &str) -> Result<OwnedDeviceId> {
+pub async fn get_pusher_device(&self, sender: &UserId, pushkey: &str) -> Result<OwnedDeviceId> {
+    let device = self.db.pushkey_deviceid.qry(&(sender, pushkey)).await;
+    if device.is_ok() {
+        return device.deserialized();
+    }
+
     self.db.pushkey_deviceid.get(pushkey).await.deserialized()
 }
 

@@ -12,7 +12,7 @@ use ruma::{
         },
         federation::query::get_profile_information,
     },
-    events::room::member::RoomMemberEventContent,
+    events::room::member::{MembershipState, RoomMemberEventContent},
     profile::{ProfileFieldName, ProfileFieldValue},
 };
 use serde_json::Value as JsonValue;
@@ -261,6 +261,10 @@ pub(crate) async fn update_member_events(services: &Services, user_id: &UserId) 
     );
 
     for room_id in rooms {
+        // Held from the read on, so that a user leaving meanwhile is not put
+        // back in the room by the membership read before they left.
+        let state_lock = services.rooms.state.mutex.lock(&*room_id).await;
+
         let Ok(mut content) = services
             .rooms
             .state_accessor
@@ -274,11 +278,13 @@ pub(crate) async fn update_member_events(services: &Services, user_id: &UserId) 
             continue;
         };
 
+        if content.membership != MembershipState::Join {
+            continue;
+        }
+
         content.displayname = displayname.as_ref().ok().cloned();
         content.avatar_url = avatar_url.as_ref().ok().cloned();
         content.join_authorized_via_users_server = None;
-
-        let state_lock = services.rooms.state.mutex.lock(&*room_id).await;
 
         if let Err(e) = services
             .rooms

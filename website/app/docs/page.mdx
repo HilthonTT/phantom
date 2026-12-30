@@ -1,34 +1,34 @@
-export const metadata = { title: "Introduction" };
+export const metadata = {
+  title: "Introduction",
+  description: "What phantom is, what you get, and where to start.",
+};
 
 # Introduction
 
-phantom is a [Matrix](https://matrix.org) homeserver written in Rust, with a terminal admin console written in Go. The server speaks the Matrix client-server API and an admin API of its own; the console uses both, so any account can chat from it and an admin can see and run the whole server.
+phantom is a [Matrix](https://matrix.org) homeserver written in Rust, with an admin console for the terminal written in Go. Any account can chat from the console; an admin can also see and run the whole server from it.
 
-<Media src="overview.gif" alt="Signing in to the phantom console and walking its sections" caption="Signing in, then the overview, users, rooms, services and logs." />
+<Media src="overview.gif" alt="Signing in to the phantom console and walking its sections" />
 
 <Callout type="warn">
-phantom is early. Local accounts can register, chat, sync and be managed from the console or the admin room, and phantom servers federate with each other, but it hasn't been tried against other implementations. Read [status & limits](/docs/status/) before running it anywhere that matters.
+phantom is early. Phantom servers federate with each other, but it has not been tried against Synapse or any other implementation. Read [status & limits](/docs/status/) before you rely on it.
 </Callout>
+
+## Where to start
+
+- **To try it**, [build it](/docs/installation/) and follow the [quick start](/docs/quick-start/). You need Rust, Go and a C++ compiler.
+- **To run a server for others**, read [configuration](/docs/configuration/), then [deployment](/docs/deployment/).
+- **To script it**, go to the [admin API](/docs/admin-api/).
+- **To work on it**, read the [architecture](/docs/architecture/) and [development](/docs/development/) pages.
 
 ## What you get
 
-- **A homeserver** — registration, login, rooms, messages, sync, media, push and the rest of the client-server API, on a RocksDB database.
-- **An admin console** — fifteen sections, from chat to abuse reports, all live against the server once you sign in as an admin.
-- **An admin API** — `/_phantom/admin/v1`, JSON behind an admin's access token. The console is just one client of it.
-- **Actions** — set passwords, grant and revoke admin, deactivate accounts, sign devices out, create and revoke registration tokens, ban, shut down and purge rooms, delete media, dismiss reports, reload the config and back up.
-
-## How it is built
-
-| Part | What it does |
-| --- | --- |
-| `phantom-core` | configuration, errors, logging, Matrix event types and state resolution |
-| `phantom-database` | the RocksDB engine, typed tables, codecs and a read pool |
-| `phantom-service` | the service runtime and the ~55 services on it |
-| `phantom-api` | the client-server, federation, OIDC and admin HTTP routes |
-| `phantom-macros` | proc macros, including the config-example generator |
-| `phantom-server` | the server binary |
-| `cli/` | the `phantom` console, built on [Bubble Tea](https://github.com/charmbracelet/bubbletea) |
+- **A homeserver**: registration, rooms, messages, sync, media, push, encryption keys and federation, on a RocksDB database.
+- **An admin console** with sixteen sections, from chat to the audit log. They show live data once an admin signs in.
+- **An admin API** at `/_phantom/admin/v1`. The console is one client of it, and your scripts can be another.
+- **An admin room** on the server itself, where `!admin` commands do the same work from any Matrix client.
 
 phantom began as a port of [conduwuit](https://github.com/girlbossceo/conduwuit) and still tracks it.
 
-Ready? Head to [installation](/docs/installation/).
+## All pages
+
+<DocsIndex />

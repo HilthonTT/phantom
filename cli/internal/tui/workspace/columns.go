@@ -3,6 +3,8 @@ package workspace
 import (
 	"strings"
 
+	"charm.land/lipgloss/v2"
+
 	"github.com/HilthonTT/phantom/cli/internal/tui/panel"
 	"github.com/HilthonTT/phantom/cli/internal/tui/resource"
 )
@@ -80,10 +82,14 @@ func header(cols []resource.Column, w []int) string {
 		cells[i] = strings.ToUpper(c.Title)
 	}
 
-	return row(cells, cols, w)
+	plain := func(_ int, cell string) string { return cell }
+
+	return row(cells, cols, w, plain, lipgloss.NewStyle())
 }
 
-func row(cells []string, cols []resource.Column, w []int) string {
+// row lays cells out in their columns, each styled by paint and the gutters
+// between them by gap.
+func row(cells []string, cols []resource.Column, w []int, paint func(i int, cell string) string, gap lipgloss.Style) string {
 	var out strings.Builder
 	written := 0
 
@@ -92,7 +98,7 @@ func row(cells []string, cols []resource.Column, w []int) string {
 			continue
 		}
 		if written > 0 {
-			out.WriteString(strings.Repeat(" ", gutter))
+			out.WriteString(gap.Render(strings.Repeat(" ", gutter)))
 		}
 		written++
 
@@ -102,10 +108,10 @@ func row(cells []string, cols []resource.Column, w []int) string {
 		}
 
 		if c.Right {
-			out.WriteString(panel.PadStart(cell, w[i]))
+			out.WriteString(paint(i, panel.PadStart(cell, w[i])))
 			continue
 		}
-		out.WriteString(panel.Pad(cell, w[i]))
+		out.WriteString(paint(i, panel.Pad(cell, w[i])))
 	}
 
 	return out.String()

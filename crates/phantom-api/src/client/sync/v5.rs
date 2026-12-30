@@ -18,9 +18,7 @@ use phantom_service::Services;
 use ruma::{
     DeviceId, OwnedDeviceId, OwnedRoomId, UserId,
     api::client::sync::sync_events::msc4186::{Request, Response, response},
-    events::{
-        GlobalAccountDataEventType, direct::DirectEventContent, room::member::MembershipState,
-    },
+    events::{GlobalAccountDataEventType, direct::DirectEvent, room::member::MembershipState},
 };
 use smallvec::SmallVec;
 use tokio::time::{Instant, timeout_at};
@@ -251,9 +249,9 @@ pub(crate) async fn sync_events_v5_route(
 async fn direct_rooms(services: &Services, sender_user: &UserId) -> BTreeSet<OwnedRoomId> {
     services
         .account_data
-        .get_global::<DirectEventContent>(sender_user, GlobalAccountDataEventType::Direct)
+        .get_global::<DirectEvent>(sender_user, GlobalAccountDataEventType::Direct)
         .await
-        .map(|content| content.0.into_values().flatten().collect())
+        .map(|event| event.content.0.into_values().flatten().collect())
         .unwrap_or_default()
 }
 

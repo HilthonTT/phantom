@@ -3,10 +3,11 @@ mod dest;
 mod sender;
 
 use std::{
+    collections::HashMap,
     fmt::Debug,
     hash::{DefaultHasher, Hash, Hasher},
     iter::once,
-    sync::Arc,
+    sync::{Arc, Mutex},
 };
 
 use async_channel::{Receiver, Sender};
@@ -19,7 +20,7 @@ use phantom_core::{
     runtime::server::Server,
     stream::{IterStream, ReadyExt},
 };
-use ruma::{RoomId, ServerName, UserId};
+use ruma::{OwnedServerName, RoomId, ServerName, UserId};
 use smallvec::SmallVec;
 
 use self::data::Data;
@@ -34,6 +35,9 @@ pub struct Service {
     server: Arc<Server>,
     services: Services,
     channels: Vec<(Sender<Msg>, Receiver<Msg>)>,
+
+    /// How far the EDUs in each server's transaction under way reach.
+    unconfirmed_educounts: Mutex<HashMap<OwnedServerName, u64>>,
 }
 
 struct Services {
@@ -97,6 +101,7 @@ impl crate::Service for Service {
             channels: (0..num_senders)
                 .map(|_| async_channel::unbounded())
                 .collect(),
+            unconfirmed_educounts: Mutex::default(),
         }))
     }
 

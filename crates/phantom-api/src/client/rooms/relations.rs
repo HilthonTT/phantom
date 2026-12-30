@@ -1,5 +1,5 @@
 use axum::extract::State;
-use futures::{FutureExt, StreamExt, future::try_join3};
+use futures::{FutureExt, future::try_join3};
 use phantom_core::{
     Err, Result, at,
     bool::BoolExt,
@@ -7,7 +7,6 @@ use phantom_core::{
     math::usize_from_ruma_bounded,
     matrix::pdu::{PduCount, PduEvent},
     result::FlatOk,
-    stream::{IterStream, ReadyExt, WidebandExt},
 };
 use phantom_service::Services;
 use ruma::{
@@ -125,7 +124,10 @@ async fn paginate_relations_with_filter(
     recurse: bool,
     dir: Direction,
 ) -> Result<get_relating_events::v1::Response> {
-    let from: Option<PduCount> = from.map(str::parse).transpose()?;
+    let from: Option<PduCount> = from
+        .map(str::parse)
+        .transpose()
+        .map_err(|_| err!(Request(InvalidParam("Invalid `from` token."))))?;
 
     let to: Option<PduCount> = to.map(str::parse).flat_ok();
 
@@ -166,43 +168,60 @@ async fn paginate_relations_with_filter(
         return Err(sender_ignored(&target_pdu.sender));
     }
 
-    let start = from.unwrap_or_else(|| match dir {
+    let mut start = from.unwrap_or_else(|| match dir {
         Direction::Forward => PduCount::min(),
         Direction::Backward => PduCount::max(),
     });
 
-    let relations = services
-        .rooms
-        .pdu_metadata
-        .get_relations(sender_user, room_id, target, start, limit, max_depth, dir)
-        .await;
+    // The relations come a page at a time before any filter, so a page can hold
+    // nothing that was asked for while the next one does. A recursive page is
+    // not in one order, so it has no point to carry on from.
+    let mut events = Vec::new();
+    'pages: loop {
+        let page = services
+            .rooms
+            .pdu_metadata
+            .get_relations(sender_user, room_id, target, start, limit, max_depth, dir)
+            .await;
 
-    let events: Vec<_> = relations
-        .into_iter()
-        .stream()
-        .ready_filter(|(count, _)| matches!(count, PduCount::Normal(_)))
-        .ready_take_while(|&(count, _)| Some(count) != to)
-        .ready_filter(|(_, pdu)| {
-            filter_event_type
-                .as_ref()
-                .is_none_or(|kind| *kind == pdu.kind)
-        })
-        .ready_filter(|(_, pdu)| {
-            filter_rel_type
-                .as_ref()
-                .is_none_or(|rel_type| pdu.relation_type_equal(rel_type))
-        })
-        .wide_filter_map(async |(count, pdu)| {
-            services
-                .rooms
-                .state_accessor
-                .user_can_see_event(sender_user, room_id, &pdu.event_id)
-                .await
-                .then_some((count, pdu))
-        })
-        .take(limit)
-        .collect()
-        .await;
+        let next = page
+            .last()
+            .map(at!(0))
+            .filter(|_| !recurse && page.len() >= limit);
+
+        for (count, pdu) in page {
+            if Some(count) == to {
+                break 'pages;
+            }
+
+            let wanted = matches!(count, PduCount::Normal(_))
+                && filter_event_type
+                    .as_ref()
+                    .is_none_or(|kind| *kind == pdu.kind)
+                && filter_rel_type
+                    .as_ref()
+                    .is_none_or(|rel_type| pdu.relation_type_equal(rel_type));
+
+            if wanted
+                && services
+                    .rooms
+                    .state_accessor
+                    .user_can_see_event(sender_user, room_id, &pdu.event_id)
+                    .await
+            {
+                events.push((count, pdu));
+            }
+
+            if events.len() >= limit {
+                break 'pages;
+            }
+        }
+
+        match next {
+            Some(next) => start = next,
+            None => break,
+        }
+    }
 
     let mut response = get_relating_events::v1::Response::new(Vec::new());
     response.recursion_depth = recurse.then(|| max_depth.into());

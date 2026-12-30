@@ -199,3 +199,17 @@ func TestMembershipChangesAreDescribed(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyTheSendersOwnEditCounts(t *testing.T) {
+	s := New(self)
+	s.Apply(sync(t, `{"rooms":{"join":{"!r:test":{"timeline":{"events":[
+	  {"type":"m.room.message","sender":"@bob:test","event_id":"$1","content":{"msgtype":"m.text","body":"mine"}},
+	  {"type":"m.room.message","sender":"@mallory:test","event_id":"$2","content":{"msgtype":"m.text","body":"* forged",
+	    "m.new_content":{"msgtype":"m.text","body":"forged"},"m.relates_to":{"rel_type":"m.replace","event_id":"$1"}}}
+	]}}}}}`))
+
+	msgs := channel(t, s, "!r:test").Messages
+	if len(msgs) != 1 || msgs[0].Body != "mine" || msgs[0].Edited {
+		t.Errorf("messages = %+v, want bob's untouched", msgs)
+	}
+}

@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"fmt"
+	"strings"
 
 	"charm.land/lipgloss/v2"
 
@@ -31,9 +32,9 @@ func (m Model) renderTab(i int, focused bool, width int) string {
 	p.SetTitle(m.title(tab, rows, cursor))
 
 	if m.filtering && focused {
-		p.AddLine(" " + m.filter.View())
+		p.AddLine(m.filter.View())
 	} else {
-		p.AddLine("")
+		p.AddLine(m.theme.Faint.Render(" " + m.footnote(tab)))
 	}
 
 	cols := tab.listing.Columns
@@ -48,11 +49,12 @@ func (m Model) renderTab(i int, focused bool, width int) string {
 		return p.Render()
 	}
 
+	p.SetScroll(p.Remaining(), tab.top, len(rows))
 	for i := tab.top; i < len(rows) && p.Remaining() > 0; i++ {
-		p.AddLine(m.renderRow(rows[i], cols, w, i == cursor && focused))
+		p.AddLine(m.renderRow(rows[i], cols, w, i == cursor, focused))
 	}
 
-	p.SetInfo(fmt.Sprintf("%d/%d", cursor+1, len(rows)), m.footnote(tab))
+	p.SetInfo(fmt.Sprintf("%d/%d", cursor+1, len(rows)))
 
 	return p.Render()
 }
@@ -76,28 +78,47 @@ func (m Model) footnote(tab Tab) string {
 	return tab.sortLabel()
 }
 
-func (m Model) renderRow(r resource.Row, cols []resource.Column, w []int, underCursor bool) string {
-	cursor := " "
+// renderRow draws a row: a bar and a highlight when the cursor is on it, a
+// tick when it is marked, a dot in the colour of its state, and its cells.
+// Only the dot and the state's own cell are coloured, so that a table of
+// healthy rows stays quiet and the one that is not stands out.
+func (m Model) renderRow(r resource.Row, cols []resource.Column, w []int, underCursor, focused bool) string {
+	base := m.theme.Text
 	if underCursor {
-		cursor = m.glyphs.Cursor
+		base = m.theme.RowResting
+		if focused {
+			base = m.theme.RowSelected
+		}
 	}
 
-	mark := " "
+	in := func(style lipgloss.Style) lipgloss.Style { return style.Background(base.GetBackground()) }
+	state := in(m.theme.ForState(r.State))
+
+	bar, mark, dot := " ", " ", " "
+	if underCursor && focused {
+		bar = m.glyphs.Bar
+	}
 	if r.Marked {
 		mark = m.glyphs.Marked
 	}
-
-	body := row(r.Cells, cols, w)
-
-	style := m.theme.ForState(r.State)
-	switch {
-	case underCursor:
-		style = m.theme.RowSelected
-	case r.Marked:
-		style = m.theme.RowMarked
+	if r.State != resource.NoState {
+		dot = m.glyphs.Dot
 	}
 
-	return m.theme.Cursor.Render(" "+cursor+" "+mark+" ") + style.Render(body)
+	lead := in(m.theme.Cursor).Render(bar+mark+" ") + state.Render(dot) + base.Render(" ")
+
+	body := row(r.Cells, cols, w, func(i int, cell string) string {
+		switch {
+		case cols[i].State:
+			return state.Render(cell)
+		case i == 0 || cols[i].Flex || underCursor:
+			return base.Render(cell)
+		default:
+			return in(m.theme.Muted).Render(cell)
+		}
+	}, base)
+
+	return lead + body + base.Render(strings.Repeat(" ", rightMargin))
 }
 
 func (m Model) rowsPerTab() int {

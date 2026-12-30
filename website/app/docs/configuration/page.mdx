@@ -1,4 +1,7 @@
-export const metadata = { title: "Configuration" };
+export const metadata = {
+  title: "Configuration",
+  description: "Where settings come from, how they are checked, and the main options.",
+};
 
 # Configuration
 
@@ -10,7 +13,7 @@ server_name = "phantom.chat"
 database_path = "/var/lib/phantom"
 ```
 
-## The one rule
+## Start from the example
 
 **`phantom-example.toml` is generated — don't edit it.** Every `cargo build` rewrites it from the doc comments on the `Config` structs in `crates/phantom-core/src/runtime/config/`. To configure a server, copy it and edit the copy:
 
@@ -35,7 +38,7 @@ An unknown key is logged as a warning, not rejected, so a typo shows up rather t
 
 ## Validation
 
-Some values are refused at startup: an empty or invalid `server_name`, no bind address, a malformed `log` filter, a `default_room_version` phantom can't run (it supports 1 to 11), `tls.certs` set without `tls.key` or the other way round. Risky but legal ones — insecure TLS, deprecated keys — are logged as warnings.
+Some values are refused at startup: an empty or invalid `server_name`, no bind address, a malformed `log` filter, a `default_room_version` phantom can't run (it supports 1 to 12), `tls.certs` set without `tls.key` or the other way round. Risky but legal ones — insecure TLS, deprecated keys — are logged as warnings.
 
 ## Reloading
 
@@ -63,14 +66,17 @@ For each code phantom POSTs `{"to": "+15551234567", "message": "…"}` and treat
 | `address`, `port` | where it listens (default `localhost:8008`) |
 | `tls.certs`, `tls.key` | serve HTTPS directly instead of behind a TLS-terminating proxy |
 | `allow_registration`, `registration_token` | who may sign up |
+| `ip_source` | which header names the client, [behind a proxy](/docs/deployment/#behind-a-reverse-proxy) |
+| `well_known_client`, `well_known_server` | [delegation](/docs/deployment/#delegation) |
 | `allow_federation`, `trusted_servers` | talking to other servers |
-| `database_backup_path`, `database_backups_to_keep` | backups, which the console can start |
+| `database_backup_path`, `database_backups_to_keep`, `database_backup_interval_s` | [backups](/docs/deployment/#backups) |
+| `login_rc_*`, `registration_rc_*` | how often an address may log in or register |
 | `create_admin_room`, `admin_room_tag`, `admin_room_notices` | the admin room on a fresh database |
 | `default_room_version` | the version of rooms created without one, `1`–`12` (default `11`) |
 | `sms.gateway_url`, `sms.gateway_token`, `sms.message` | texting the codes that verify phone numbers |
 | `log` | the log filter, such as `info` or `phantom=debug` |
 
-The generated file documents the hundred or so others.
+`phantom-example.toml` lists the rest. [Deployment](/docs/deployment/) covers TLS, backups and metrics, and [moderation](/docs/moderation/) covers block lists and retention.
 
 ## Adding an option
 

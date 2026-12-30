@@ -2,7 +2,6 @@ package sidebar
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/HilthonTT/phantom/cli/internal/tui/panel"
 	"github.com/HilthonTT/phantom/cli/internal/tui/resource"
@@ -12,7 +11,6 @@ func (m Model) Render(focused bool, open resource.Section) string {
 	p := panel.New(m.theme.PanelConfig(Width, m.height, focused))
 	p.SetTitle("phantom")
 
-	p.AddLine("")
 	p.AddLine(m.filter.View())
 	p.AddLine("")
 
@@ -39,46 +37,39 @@ func (m Model) renderSections(p *panel.Panel, sections []resource.Section, focus
 			if i > 0 {
 				lines = append(lines, "")
 			}
-			lines = append(lines, m.heading(group, p.ContentWidth()))
+			lines = append(lines, m.heading(group))
 		}
 
 		if i == m.cursor {
 			cursorLine = len(lines)
 		}
-		lines = append(lines, m.entry(section, i == m.cursor && focused && !m.filtering, section == open))
+		lines = append(lines, m.entry(section, i == m.cursor && focused && !m.filtering, section == open, p.ContentWidth()))
 	}
 
 	// More sections than rows: slide the window just far enough that the
 	// cursor stays on screen.
 	height := p.Remaining()
 	start := min(max(cursorLine-height+1, 0), max(len(lines)-height, 0))
+	p.SetScroll(height, start, len(lines))
 	p.AddLines(lines[start:min(start+height, len(lines))]...)
 }
 
-func (m Model) heading(g resource.Group, width int) string {
-	const lead = 2
-
-	label := " " + g.String() + " "
-	rule := max(width-panel.Width(label)-lead-2, 0)
-
-	return m.theme.Faint.Render(" "+strings.Repeat(m.glyphs.Divider, lead)) +
-		m.theme.Heading.Render(label) +
-		m.theme.Faint.Render(strings.Repeat(m.glyphs.Divider, rule))
+func (m Model) heading(g resource.Group) string {
+	return m.theme.ColumnHeader.Render("  " + g.String())
 }
 
-func (m Model) entry(s resource.Section, underCursor, open bool) string {
-	cursor := "  "
-	if underCursor {
-		cursor = " " + m.glyphs.Cursor
-	}
+// entry is a section, highlighted across the panel when it is the open one.
+func (m Model) entry(s resource.Section, underCursor, open bool, width int) string {
+	label := panel.Pad(" "+m.glyph(s)+"  "+s.String(), max(width-1, 0))
 
-	style := m.theme.Text
-	if open {
-		style = m.theme.RowSelected
+	switch {
+	case underCursor:
+		return m.theme.Bar.Render(m.glyphs.Bar) + m.theme.RowSelected.Bold(true).Render(label)
+	case open:
+		return m.theme.RowResting.Render(" " + label)
+	default:
+		return m.theme.Text.Render(" " + label)
 	}
-
-	return m.theme.Cursor.Render(cursor) +
-		style.Render(" "+m.glyph(s)+" "+s.String())
 }
 
 func (m Model) glyph(s resource.Section) string {
@@ -110,7 +101,7 @@ func (m Model) glyph(s resource.Section) string {
 	case resource.Logs:
 		return m.glyphs.Log
 	case resource.Audit:
-		return m.glyphs.Report
+		return m.glyphs.Audit
 	case resource.Chat:
 		return m.glyphs.Chat
 	default:

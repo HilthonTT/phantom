@@ -483,6 +483,12 @@ async fn run_users(
         }
         UserCommand::Create { user, password } => {
             let user_id = user_id(services, &user)?;
+            if !services.server_state.user_is_local(&user_id) {
+                return Err!(Request(InvalidParam(
+                    "{user_id} belongs to another server; give a name on this one."
+                )));
+            }
+
             let generated = password.is_none();
             let password = password.unwrap_or_else(|| phantom_core::rand::string(PASSWORD_LENGTH));
 

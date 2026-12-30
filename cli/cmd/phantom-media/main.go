@@ -69,7 +69,7 @@ func record(bin, fonts, out string, port, cols, rows int) error {
 	rec := &Recording{d: NewDriver(console, cols, rows, r, "phantom — "+serverName), out: out, seed: seeded}
 
 	fmt.Println("recording…")
-	for _, scene := range []func() error{rec.Overview, rec.Chat, rec.Actions, rec.Operations, rec.Screenshots} {
+	for _, scene := range []func() error{rec.Overview, rec.Chat, rec.Actions, rec.Inspect, rec.Operations, rec.Screenshots} {
 		if err := scene(); err != nil {
 			return err
 		}

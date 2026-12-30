@@ -108,6 +108,9 @@ type Column struct {
 	Flex bool
 
 	Right bool
+
+	// State columns say what state a row is in, and take its colour.
+	State bool
 }
 
 type Row struct {
@@ -157,13 +160,24 @@ const (
 )
 
 type Task struct {
+	// ID is what the server calls the task, empty for a sample one.
+	ID string
+
 	Name  string
 	State State
 
+	// Cancellable is whether the server can still be asked to stop it.
+	Cancellable bool
+
+	// Progress is how much is done, from 0 to 1, or negative when nobody
+	// knows.
 	Progress float64
 
 	Note string
 }
+
+// Finished is whether the task has run its course, well or badly.
+func (t Task) Finished() bool { return t.State == Done || t.State == Failed }
 
 type Server struct {
 	Name    string

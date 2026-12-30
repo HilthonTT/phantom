@@ -138,6 +138,37 @@ func (r *Recording) Actions() error {
 	return r.gif("actions.gif")
 }
 
+// Inspect opens the room inspector on a room, reads an event of its state and
+// one of its timeline, and looks at the graph's ends and the servers.
+func (r *Recording) Inspect() error {
+	d := r.d
+
+	d.Open(resource.Rooms, 120*time.Millisecond)
+	d.Settle(time.Second)
+	d.Snap(pause)
+
+	d.Press('i', "i")
+	d.Settle(1500 * time.Millisecond)
+	d.Snap(pause)
+	for range 2 {
+		d.Key(tea.KeyDown)
+		d.Snap(beat)
+	}
+	d.Key(tea.KeyEnter)
+	d.Snap(pause)
+	d.Key(tea.KeyEnter)
+	d.Snap(beat)
+
+	for range 3 {
+		d.Key(tea.KeyTab)
+		d.Settle(500 * time.Millisecond)
+		d.Snap(pause)
+	}
+	d.Key(tea.KeyEscape)
+
+	return r.gif("inspect.gif")
+}
+
 // Operations dismisses a report, sorts the media store, and looks at the
 // tasks and services.
 func (r *Recording) Operations() error {
@@ -186,6 +217,7 @@ func (r *Recording) Screenshots() error {
 		{resource.Media, "media.png"},
 		{resource.Tasks, "tasks.png"},
 		{resource.Reports, "reports.png"},
+		{resource.Audit, "audit.png"},
 		{resource.Logs, "logs.png"},
 		{resource.Settings, "settings.png"},
 	}

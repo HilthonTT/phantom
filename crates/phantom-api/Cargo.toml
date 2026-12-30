@@ -21,7 +21,7 @@ hmac = "0.13.0"
 http = "1.5.0"
 http-body-util = "0.1.5"
 ipnet = "2.12.2"
-itertools = "0.15.0"
+itertools = "0.16.0"
 phantom-core.workspace = true
 phantom-service.workspace = true
 ruma = { version = "0.18.0", features = [
@@ -55,7 +55,7 @@ url = "2.5.9"
 [dev-dependencies]
 # Builds a config from TOML the way the server does, for the route table and
 # metrics tests.
-figment = { version = "0.10.19", default-features = false, features = ["toml"] }
+figment = { version = "0.11.0", default-features = false, features = ["toml"] }
 tokio = { version = "1.54.1", features = ["macros", "rt"] }
 # `ServiceExt::oneshot`, to drive a router without binding a socket.
 tower = { version = "0.5.3", default-features = false, features = ["util"] }

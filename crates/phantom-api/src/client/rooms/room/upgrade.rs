@@ -5,7 +5,7 @@ use futures::{FutureExt, StreamExt, TryFutureExt, TryStreamExt};
 use phantom_core::{
     Err, Result, debug_info, err, error, implement, info,
     matrix::{PduEvent, RoomVersion, StateKey, pdu::PduBuilder},
-    stream::{IterStream, ReadyExt, WidebandExt},
+    stream::{IterStream, WidebandExt},
 };
 use phantom_service::{Services, rooms::state::RoomMutexGuard};
 use ruma::{
@@ -84,6 +84,15 @@ pub(crate) async fn upgrade_room_route(
 
     let old_room_id = &body.room_id;
     let old_state_lock = services.rooms.state.mutex.lock(&**old_room_id).await;
+
+    if !services
+        .rooms
+        .state_cache
+        .is_joined(sender_user, old_room_id)
+        .await
+    {
+        return Err!(Request(Forbidden("You are not in the room.")));
+    }
 
     if !services
         .rooms
@@ -254,11 +263,13 @@ async fn transfer_room(&self) -> Result {
 
     self.move_push_rules().await?;
 
-    self.move_local_aliases().await?;
-
     self.tombstone_old_room().await?;
 
-    // After commitment to the tombstone above no more errors can propagate.
+    // After commitment to the tombstone above no more errors can propagate. The
+    // aliases move only now, since a failed upgrade deletes the new room and
+    // would take them with it.
+    self.move_local_aliases().await;
+
     self.lockdown_old_room()
         .await
         .inspect_err(
@@ -512,21 +523,25 @@ async fn rebuild_state_event(&self, event: &PduEvent) -> Result<PduBuilder> {
 // Moves any local aliases to the new room
 #[implement(RoomUpgradeContext, params = "<'_>")]
 #[tracing::instrument(level = "debug", skip_all)]
-async fn move_local_aliases(&self) -> Result {
-    self.services
+async fn move_local_aliases(&self) {
+    let aliases: Vec<_> = self
+        .services
         .rooms
         .alias
         .local_aliases_for_room(self.old_room_id)
-        .ready_for_each(|alias| {
-            self.services
-                .rooms
-                .alias
-                .set_alias_by(alias, self.new_room_id, self.creator)
-                .inspect_err(|e| error!(%alias, "Failed to add alias: {e}"))
-                .ok();
-        })
-        .map(Ok)
-        .await
+        .map(ToOwned::to_owned)
+        .collect()
+        .await;
+
+    for alias in &aliases {
+        self.services
+            .rooms
+            .alias
+            .move_alias(alias, self.old_room_id, self.new_room_id, self.creator)
+            .await
+            .inspect_err(|e| error!(%alias, "Failed to move alias: {e}"))
+            .ok();
+    }
 }
 
 // Send a m.room.tombstone event to the old room to indicate that it is not

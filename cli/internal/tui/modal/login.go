@@ -1,6 +1,8 @@
 package modal
 
 import (
+	"strings"
+
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
@@ -93,8 +95,10 @@ func (m *LoginModel) Submit() (user, password string, ok bool, cmd tea.Cmd) {
 		return "", "", false, nil
 	}
 
+	user = strings.TrimSpace(m.user.Value())
+
 	switch {
-	case m.user.Value() == "":
+	case user == "":
 		return "", "", false, m.focus(true)
 	case m.password.Value() == "":
 		return "", "", false, m.focus(false)
@@ -102,7 +106,7 @@ func (m *LoginModel) Submit() (user, password string, ok bool, cmd tea.Cmd) {
 
 	m.busy, m.err = true, ""
 
-	return m.user.Value(), m.password.Value(), true, nil
+	return user, m.password.Value(), true, nil
 }
 
 // Fail shows why the login did not go through and lets the user retry.

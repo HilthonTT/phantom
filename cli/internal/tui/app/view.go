@@ -78,18 +78,24 @@ func (m Model) renderMain() string {
 }
 
 func (m Model) renderFooter() string {
-	row, ok := m.workspace.Selected()
-	switch {
-	case m.chatOpen:
-		row, ok = m.chat.Summary()
-	case m.roomOpen:
-		row, ok = m.room.Selected()
+	panels := []string{m.taskbar.Render(m.focus == focusTasks)}
+
+	if !m.showInspector() {
+		row, ok := m.workspace.Selected()
+		switch {
+		case m.chatOpen:
+			row, ok = m.chat.Summary()
+		case m.roomOpen:
+			row, ok = m.room.Selected()
+		}
+		panels = append(panels, m.summary.Render(row, ok, false))
 	}
 
-	return lipgloss.JoinHorizontal(lipgloss.Top,
-		m.taskbar.Render(m.focus == focusTasks),
-		m.summary.Render(row, ok, false),
-		m.connection.Render(),
+	panels = append(panels, m.connection.Render())
+
+	return lipgloss.JoinVertical(lipgloss.Left,
+		lipgloss.JoinHorizontal(lipgloss.Top, panels...),
+		m.renderHints(),
 	)
 }
 

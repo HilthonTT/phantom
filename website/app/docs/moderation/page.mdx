@@ -1,0 +1,71 @@
+export const metadata = {
+  title: "Moderation",
+  description: "Block servers, quarantine media and purge history.",
+};
+
+# Moderation
+
+These are the tools for refusing a server, taking content down and clearing out old data. Each works from the console, the [admin room](/docs/admin-commands/) and the [admin API](/docs/admin-api/).
+
+## Which tool to use
+
+| Problem | Use |
+| --- | --- |
+| A person on your server | deactivate the account, or sign out a device |
+| A file | quarantine it, or delete it |
+| A room | ban it, shut it down, or delete it |
+| Another server | block it |
+| A server, in one room only | the room's own server ACL, set by its moderators |
+| Too much old data | purge history or media, or enforce retention |
+
+## Blocking a server
+
+`:block evil.example`, or Block on its row in Federation, stops all contact. Its requests are refused, nothing is sent to it, its media isn't fetched, and local users can't join rooms through it. `:unblock` lifts it.
+
+There are two block lists, and both apply:
+
+- the runtime list, which the commands above change
+- `forbidden_remote_server_names` in the config file, which only editing the file changes
+
+<Callout type="warn">
+Patterns in the config file are regular expressions, and they match anywhere in the name: `evil.example` also blocks `notevil.example`. Write `^evil\.example$` to match one server. Blocking by name from the console does this for you.
+</Callout>
+
+## Quarantining media
+
+`:quarantine mxc://…` keeps a file on disk but answers as if it weren't there, to your users and to other servers. It won't be fetched again. Lift it with `:unquarantine`.
+
+You can also quarantine everything at once:
+
+- `!admin rooms quarantine-media <room>` takes every file a room's events name.
+- `!admin media quarantine-user <user>` takes every file a local user uploaded.
+
+## Removing a room
+
+| Action | Effect |
+| --- | --- |
+| **Ban** | local users can't join, and the room's federation traffic is refused |
+| **Shut down** | every local member leaves, and its aliases and directory listing go |
+| **Delete and purge** | as shut down, then the room is deleted from the database |
+
+Other servers in the room keep their copies.
+
+## Purging history
+
+`:purgehistory <room> <days>` deletes a room's old messages. It keeps the room's state, its latest events, and anything your own users sent, since other servers may not have those.
+
+To delete local messages as well, use `!admin rooms purge-history <room> --days N --include-local`.
+
+## Purging media
+
+`:cleanmedia remote <days>` deletes cached copies of other servers' files. They are fetched again if someone asks.
+
+`:cleanmedia local <days>` deletes your own users' uploads, **for good**. Age counts from when a file was stored, not when it was last viewed.
+
+## Retention
+
+With `retention_policy_enforcement = true`, phantom checks hourly and deletes messages older than a room's `m.room.retention` policy allows, local ones included. `retention_min_lifetime_secs`, a day by default, is the shortest lifetime a room can ask for. `min_lifetime` and a server-wide default policy aren't supported.
+
+## Handling reports
+
+Reports from your users appear in the Reports section and in the admin room. Act on what was reported, then dismiss the report to close it. The [audit log](/docs/inspecting/#the-audit-log) keeps what was done.

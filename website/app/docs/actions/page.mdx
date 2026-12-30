@@ -1,50 +1,102 @@
-export const metadata = { title: "Actions & commands" };
+export const metadata = {
+  title: "Actions & commands",
+  description: "Change things from a row's menu or the command prompt.",
+};
 
 # Actions & commands
+
+Press enter on a row to see what can be done to it, or type a command after a colon. Both do the same thing, and both report back.
 
 <Media src="actions.gif" alt="Making a user an admin and creating a token" caption="Making a user an admin from the menu, then creating a token with a command." />
 
 ## From a row
 
-<Kbd>enter</Kbd> on a row offers what can be done to the record it shows:
-
-| Section | Actions |
+| Section | <Kbd>enter</Kbd> offers |
 | --- | --- |
-| Users | set password…, make admin / revoke admin, deactivate, deactivate and erase; reactivate… on a deactivated account |
+| Users | set password, make or revoke admin, deactivate, deactivate and erase; reactivate on a deactivated account |
 | Devices | sign out |
-| Tokens | new token…, revoke |
-| Rooms | ban / unban, shut down, delete and purge |
-| Media | delete, quarantine / lift quarantine |
-| Federation | purge its media, block / unblock |
+| Tokens | new token, revoke |
+| Rooms | ban or unban, shut down, delete and purge |
+| Media | delete, quarantine or lift quarantine |
+| Federation | purge its media, block or unblock |
+| Tasks | cancel, while the task can be stopped |
 | Reports | dismiss |
 | Overview, Settings | reload config, back up database |
 
-Destructive actions ask first. The outcome, done or failed with the server's reason, shows in a notice, and the sections it changed are fetched again. Shutting down or purging a room and backing up run as [tasks](/docs/sections/).
-
 ## From the prompt
 
-<Kbd>:</Kbd> opens the command prompt. A bare name like `bob` means `@bob` on your server; a room can be named by its alias.
+<Kbd>:</Kbd> opens the prompt, which lists the commands as you type. A bare name such as `bob` means `@bob` on your server, and a room can be named by its alias.
+
+### Accounts and tokens
 
 | Command | Does |
 | --- | --- |
-| `user <id>` / `room <id or #alias>` | open a record |
+| `user <id>` | open a user's record |
 | `passwd <user>` | set a password |
-| `admin <user>` / `unadmin <user>` | grant or revoke admin |
-| `deactivate <user> [erase]` | deactivate an account |
-| `reactivate <user>` | reactivate a deactivated account with a new password |
+| `admin <user>`, `unadmin <user>` | grant or revoke admin |
+| `deactivate <user> [erase]` | deactivate an account, and with `erase` wipe its data |
+| `reactivate <user>` | bring a deactivated account back with a new password |
 | `token [uses] [days] [token]` | create a registration token |
 | `revoke <token>` | revoke a token |
-| `ban`, `unban`, `shutdown`, `purge <room>` | act on a room |
+
+### Rooms
+
+| Command | Does |
+| --- | --- |
+| `room <id or #alias>` | open a room's record |
+| `inspect <room>` | [look inside a room](/docs/inspecting/#inside-a-room) |
+| `ban <room>`, `unban <room>` | stop local users joining, or lift it |
+| `shutdown <room>` | make every local member leave |
+| `purge <room>` | shut down a room and delete it |
+| `purgehistory <room> <days>` | delete remote users' messages older than that |
+
+### Media and federation
+
+| Command | Does |
+| --- | --- |
 | `rmmedia <mxc://…>` | delete a file |
-| `purgemedia <server>` | delete a server's cached media |
-| `block <server>`, `unblock <server>` | refuse or resume a server's federation |
 | `quarantine <mxc://…>`, `unquarantine <mxc://…>` | stop or resume serving a file |
-| `purgehistory <room> <days>` | purge remote users' messages older than |
-| `cleanmedia remote\|local <days>` | purge stored media older than |
+| `purgemedia <server>` | delete a server's cached media |
+| `cleanmedia remote\|local <days>` | delete stored media older than that |
+| `block <server>`, `unblock <server>` | stop or resume federating with a server |
+
+### Server and session
+
+| Command | Does |
+| --- | --- |
 | `dismiss <report id>` | close a report |
-| `reload`, `backup` | reload the config, back up |
-| `join`, `leave`, `login`, `logout` | chat and session |
+| `cancel <task id>` | stop a running task |
+| `reload`, `backup` | reload the config, back up the database |
+| `join <room>`, `leave` | join a room, or leave the open one |
+| `login`, `logout` | sign in, or sign out and forget the session |
 
-## Guard rails
+## Confirmation
 
-The server refuses what would lock an admin out or make no sense: acting on the server user, deactivating yourself, revoking your own admin, signing out the device you're using, banning or deleting the admin room, or revoking the config file's token. phantom cannot stop a task once it has started.
+Everything that changes the server asks first. Where a mistake can't be undone, you type the name of the thing:
+
+| Action | Type |
+| --- | --- |
+| Delete and purge a room | its name or ID |
+| Deactivate and erase an account | its user ID |
+| Purge a server's media | the server's name |
+| `cleanmedia local` | `local`, because those uploads exist nowhere else |
+
+## Tasks
+
+Shutting down or purging a room, purging history or media, and backing up run as tasks. The footer shows their progress.
+
+To stop one, press <Kbd>enter</Kbd> on it in the Tasks section, press <Kbd>esc</Kbd> on it in the footer, or run `:cancel <task id>`. It stops at the next point that leaves the room consistent.
+
+<Callout>
+A backup can't be stopped, and neither can a room deletion once it has started purging. To finish a deletion you cancelled earlier, delete the room again.
+</Callout>
+
+## What the server refuses
+
+Some requests would lock an admin out or make no sense. The server refuses these for the console, the API and the admin room alike:
+
+- acting on the server's own user
+- deactivating yourself, or revoking your own admin
+- signing out the device you are using
+- banning or deleting the admin room
+- revoking the token set in the config file

@@ -1,9 +1,6 @@
 use axum::extract::State;
 use phantom_core::{Result, err};
-use ruma::{
-    MilliSecondsSinceUnixEpoch,
-    api::client::device::{delete_device, get_device, update_device},
-};
+use ruma::api::client::device::{delete_device, get_device, update_device};
 
 use crate::router::{ClientIp, Ruma, authenticate_uiaa as auth_uiaa};
 
@@ -25,7 +22,9 @@ pub(crate) async fn get_device_route(
 
 /// # `PUT /_matrix/client/r0/devices/{deviceId}`
 ///
-/// Updates the metadata on a given device of the sender user.
+/// Updates the metadata on a given device of the sender user. When and where
+/// the device was last seen stay as they are: it is often another device that
+/// does the renaming.
 #[tracing::instrument(skip_all, fields(%client), name = "update_device")]
 pub(crate) async fn update_device_route(
     State(services): State<crate::router::State>,
@@ -44,8 +43,6 @@ pub(crate) async fn update_device_route(
     if let Some(display_name) = &body.display_name {
         device.display_name = Some(display_name.clone());
     }
-    device.last_seen_ip = Some(client.to_string());
-    device.last_seen_ts = Some(MilliSecondsSinceUnixEpoch::now());
 
     services
         .users

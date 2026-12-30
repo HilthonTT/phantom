@@ -39,22 +39,28 @@ func (m Model) renderChannels(focused bool) string {
 
 	p.AddLine("")
 
-	direct := false
-	p.AddLine(m.heading("ROOMS", p.ContentWidth()))
+	direct, open := false, 0
+	lines := []string{m.heading("ROOMS")}
 	if len(m.channels) == 0 {
-		p.AddLine(m.theme.Faint.Render("   no rooms yet"))
+		lines = append(lines, m.theme.Faint.Render("   no rooms yet"))
 	}
 	for i, ch := range m.channels {
-		if p.Remaining() < 1 {
-			break
-		}
 		if ch.Direct && !direct {
 			direct = true
-			p.AddLine("")
-			p.AddLine(m.heading("DIRECT", p.ContentWidth()))
+			lines = append(lines, "", m.heading("DIRECT"))
 		}
-		p.AddLine(m.channelEntry(ch, i == m.cursor, focused && !m.composing, p.ContentWidth()))
+		if i == m.cursor {
+			open = len(lines)
+		}
+		lines = append(lines, m.channelEntry(ch, i == m.cursor, focused && !m.composing, p.ContentWidth()))
 	}
+
+	// More rooms than rows: slide just far enough to keep the open one on
+	// screen.
+	height := p.Remaining()
+	start := min(max(open-height+1, 0), max(len(lines)-height, 0))
+	p.SetScroll(height, start, len(lines))
+	p.AddLines(lines[start:min(start+height, len(lines))]...)
 
 	switch unread := m.unread(); {
 	case m.status != "":
@@ -66,21 +72,17 @@ func (m Model) renderChannels(focused bool) string {
 	return p.Render()
 }
 
-func (m Model) heading(label string, width int) string {
-	const lead = 2
-
-	label = " " + label + " "
-	rule := max(width-panel.Width(label)-lead-2, 0)
-
-	return m.theme.Faint.Render(" "+strings.Repeat(m.glyphs.Divider, lead)) +
-		m.theme.Heading.Render(label) +
-		m.theme.Faint.Render(strings.Repeat(m.glyphs.Divider, rule))
+func (m Model) heading(label string) string {
+	return m.theme.ColumnHeader.Render("  " + label)
 }
 
 func (m Model) channelEntry(ch resource.Channel, open, focused bool, width int) string {
-	cursor := "  "
-	if open && focused {
-		cursor = " " + m.glyphs.Cursor
+	cursor := m.theme.Text.Render(" ")
+	if open {
+		cursor = m.theme.RowSelected.Render(" ")
+		if focused {
+			cursor = m.theme.Bar.Render(m.glyphs.Bar)
+		}
 	}
 
 	glyph := m.glyphs.Room
@@ -101,10 +103,10 @@ func (m Model) channelEntry(ch resource.Channel, open, focused bool, width int) 
 		style = m.theme.Text.Bold(true)
 	}
 
-	nameWidth := max(width-panel.Width(cursor)-panel.Width(badge)-1, 1)
-	name := panel.Pad(" "+glyph+" "+panel.Truncate(ch.Name, nameWidth-3), nameWidth)
+	nameWidth := max(width-panel.Width(cursor)-panel.Width(badge), 1)
+	name := panel.Pad(" "+glyph+"  "+panel.Truncate(ch.Name, max(nameWidth-4, 1)), nameWidth)
 
-	return m.theme.Cursor.Render(cursor) + style.Render(name) + m.badge(badge, open)
+	return cursor + style.Render(name) + m.badge(badge, open)
 }
 
 func (m Model) badge(s string, open bool) string {
@@ -408,7 +410,7 @@ func (m Model) memberGroup(p *panel.Panel, label string, members []resource.Memb
 		return
 	}
 
-	p.AddLine(m.heading(label, p.ContentWidth()))
+	p.AddLine(m.heading(label))
 	for _, member := range members {
 		if p.Remaining() < 1 {
 			return
@@ -438,7 +440,7 @@ func (m Model) member(member resource.Member, width int) string {
 		style = m.theme.Muted
 	}
 
-	return presence.Render("  "+m.glyphs.Marked+" ") +
+	return presence.Render("  "+m.glyphs.Dot+" ") +
 		style.Render(panel.Truncate(name, room)) +
 		m.theme.Faint.Render(id)
 }

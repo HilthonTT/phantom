@@ -81,6 +81,10 @@ pub(super) async fn require_known_room(
         return Err!(Request(NotFound("Room is unknown to this server.")));
     }
 
+    if services.rooms.metadata.is_banned(room_id).await {
+        return Err!(Request(Forbidden("This room is banned on this server.")));
+    }
+
     if !services
         .rooms
         .state_cache

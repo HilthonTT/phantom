@@ -1,16 +1,12 @@
 package taskbar
 
 import (
-	"image/color"
-
-	"charm.land/bubbles/v2/progress"
-
 	"github.com/HilthonTT/phantom/cli/internal/tui/resource"
 	"github.com/HilthonTT/phantom/cli/internal/tui/sample"
 	"github.com/HilthonTT/phantom/cli/internal/tui/theme"
 )
 
-const rowsPerTask = 3
+const rowsPerTask = 2
 
 type Model struct {
 	theme  theme.Theme
@@ -25,33 +21,15 @@ type Model struct {
 
 	width  int
 	height int
-
-	bars map[resource.State]progress.Model
 }
 
 func New(t theme.Theme, g theme.Glyphs) Model {
-	m := Model{
+	return Model{
 		theme:  t,
 		glyphs: g,
 		tasks:  sample.Tasks(),
 		sample: true,
-		bars:   make(map[resource.State]progress.Model, 4),
 	}
-
-	for state, colour := range map[resource.State]color.Color{
-		resource.Running: t.Palette.Info,
-		resource.Done:    t.Palette.Success,
-		resource.Failed:  t.Palette.Danger,
-		resource.Held:    t.Palette.Warning,
-	} {
-		m.bars[state] = progress.New(
-			progress.WithColors(colour),
-			progress.WithFillCharacters(g.ProgressFull, g.ProgressEmpty),
-			progress.WithoutPercentage(),
-		)
-	}
-
-	return m
 }
 
 // SetTasks shows the server's tasks; nil puts the sample ones back.

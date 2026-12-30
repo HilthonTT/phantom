@@ -2,6 +2,7 @@ package panel
 
 import (
 	"image/color"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -10,16 +11,11 @@ import (
 const (
 	borderThickness = 2
 
-	titleAffix = 2
-	infoAffix  = 2
+	// edgeAffix is what a title or an info item takes on an edge besides its
+	// text: a rule before it, and a space on either side.
+	edgeAffix = 3
 
-	titlePadding = 2
-
-	minTitleWidth = titleAffix + titlePadding + 1
-
-	minInfoWidth = infoAffix + titlePadding + 1
-
-	titleIndent = 1
+	minEdgeText = 1
 )
 
 type Config struct {
@@ -32,6 +28,11 @@ type Config struct {
 
 	ContentFG color.Color
 	ContentBG color.Color
+
+	// TitleFG and InfoFG colour the text on the top and bottom edges, which
+	// the border's own colour is too quiet for; nil takes the border's.
+	TitleFG color.Color
+	InfoFG  color.Color
 }
 
 type Panel struct {
@@ -42,6 +43,14 @@ type Panel struct {
 
 	lines    []string
 	dividers []int
+
+	scroll scroll
+}
+
+// scroll is the part of a longer list that the panel shows, and the content
+// row the list starts on.
+type scroll struct {
+	row, visible, top, total int
 }
 
 func New(cfg Config) *Panel {
@@ -58,6 +67,13 @@ func (p *Panel) ContentHeight() int { return max(p.cfg.Height-borderThickness, 0
 func (p *Panel) SetTitle(s string) { p.title = s }
 
 func (p *Panel) SetInfo(items ...string) { p.info = items }
+
+// SetScroll shows on the right border where a list is scrolled to: it starts
+// on the next line added, and visible of its total rows are shown from top.
+// A list shown whole gets no mark.
+func (p *Panel) SetScroll(visible, top, total int) {
+	p.scroll = scroll{row: len(p.lines), visible: visible, top: top, total: total}
+}
 
 func (p *Panel) AddLine(s string) {
 	p.lines = append(p.lines, Truncate(s, p.ContentWidth()))
@@ -90,13 +106,48 @@ func (p *Panel) Render() string {
 		return strings.Join(p.body(p.cfg.Width, p.cfg.Height), "\n")
 	}
 
-	body := p.body(p.ContentWidth(), p.ContentHeight())
+	edge := lipgloss.NewStyle().Foreground(p.cfg.BorderFG).Background(p.cfg.BorderBG)
+	b := p.cfg.Border
 
-	return lipgloss.NewStyle().
-		Border(p.border()).
-		BorderForeground(p.cfg.BorderFG).
-		BorderBackground(p.cfg.BorderBG).
-		Render(strings.Join(body, "\n"))
+	rows := make([]string, 0, p.cfg.Height)
+	rows = append(rows, p.topEdge(edge))
+	for i, line := range p.body(p.ContentWidth(), p.ContentHeight()) {
+		left, right := b.Left, edge.Render(b.Right)
+		switch {
+		case slices.Contains(p.dividers, i):
+			left, right = b.MiddleLeft, edge.Render(b.MiddleRight)
+		case p.scroll.covers(i):
+			right = p.on(p.cfg.InfoFG).Render(thumb)
+		}
+		rows = append(rows, edge.Render(left)+line+right)
+	}
+
+	return strings.Join(append(rows, p.bottomEdge(edge)), "\n")
+}
+
+// thumb marks the part of a list that is on screen.
+const thumb = "┃"
+
+// covers is whether the scroll mark is on a content row.
+func (s scroll) covers(row int) bool {
+	if s.visible <= 0 || s.total <= s.visible {
+		return false
+	}
+
+	size := max(s.visible*s.visible/s.total, 1)
+	start := s.row + s.top*(s.visible-size)/(s.total-s.visible)
+
+	return row >= start && row < start+size
+}
+
+// on is a style for text on an edge, in the border's colour when it has none
+// of its own.
+func (p *Panel) on(fg color.Color) lipgloss.Style {
+	if fg == nil {
+		fg = p.cfg.BorderFG
+	}
+
+	return lipgloss.NewStyle().Foreground(fg).Background(p.cfg.BorderBG)
 }
 
 func (p *Panel) body(w, h int) []string {
@@ -136,73 +187,37 @@ func (p *Panel) body(w, h int) []string {
 
 const ansiEscape = '\x1b'
 
-func (p *Panel) border() lipgloss.Border {
-	b := p.cfg.Border
-
-	if top, ok := p.topEdge(b); ok {
-		b.Top = top
-	}
-	if bottom, ok := p.bottomEdge(b); ok {
-		b.Bottom = bottom
-	}
-	if len(p.dividers) > 0 {
-		b.Left, b.Right = p.sideEdges(b)
+func (p *Panel) topEdge(edge lipgloss.Style) string {
+	b, width := p.cfg.Border, p.ContentWidth()
+	if p.title == "" || width < edgeAffix+minEdgeText {
+		return edge.Render(b.TopLeft + strings.Repeat(b.Top, width) + b.TopRight)
 	}
 
-	return b
+	title := Truncate(p.title, width-edgeAffix)
+	fill := width - edgeAffix - Width(title)
+
+	return edge.Render(b.TopLeft+b.Top) +
+		p.on(p.cfg.TitleFG).Bold(true).Render(" "+title+" ") +
+		edge.Render(strings.Repeat(b.Top, fill)+b.TopRight)
 }
 
-func (p *Panel) topEdge(b lipgloss.Border) (string, bool) {
-	width := p.ContentWidth()
-	if p.title == "" || width < minTitleWidth {
-		return "", false
+func (p *Panel) bottomEdge(edge lipgloss.Style) string {
+	b, width := p.cfg.Border, p.ContentWidth()
+	if len(p.info) == 0 || width < len(p.info)*(edgeAffix+minEdgeText) {
+		return edge.Render(b.BottomLeft + strings.Repeat(b.Bottom, width) + b.BottomRight)
 	}
 
-	title := Truncate(p.title, width-titleAffix-titlePadding)
-	fill := width - titleAffix - titlePadding - Width(title)
-
-	indent := ""
-	if fill > titleIndent {
-		indent = strings.Repeat(b.Top, titleIndent)
-		fill -= titleIndent
-	}
-
-	return indent + b.MiddleRight + " " + title + " " + b.MiddleLeft +
-		strings.Repeat(b.Top, fill), true
-}
-
-func (p *Panel) bottomEdge(b lipgloss.Border) (string, bool) {
-	width := p.ContentWidth()
-	if len(p.info) == 0 || width < len(p.info)*minInfoWidth {
-		return "", false
-	}
-
-	share := width/len(p.info) - infoAffix - titlePadding
+	share := width/len(p.info) - edgeAffix
+	text := p.on(p.cfg.InfoFG)
 
 	var items strings.Builder
+	used := 0
 	for _, item := range p.info {
-		items.WriteString(b.MiddleRight + " " + Truncate(item, share) + " " + b.MiddleLeft)
+		item = Truncate(item, share)
+		used += Width(item) + edgeAffix
+		items.WriteString(text.Render(" "+item+" ") + edge.Render(b.Bottom))
 	}
 
-	fill := width - Width(items.String())
-
-	return strings.Repeat(b.Bottom, fill) + items.String(), true
-}
-
-func (p *Panel) sideEdges(b lipgloss.Border) (string, string) {
-	var left, right strings.Builder
-
-	next := 0
-	for row := range p.ContentHeight() {
-		if next < len(p.dividers) && p.dividers[next] == row {
-			next++
-			left.WriteString(b.MiddleLeft)
-			right.WriteString(b.MiddleRight)
-			continue
-		}
-		left.WriteString(b.Left)
-		right.WriteString(b.Right)
-	}
-
-	return left.String(), right.String()
+	return edge.Render(b.BottomLeft+strings.Repeat(b.Bottom, width-used)) +
+		items.String() + edge.Render(b.BottomRight)
 }

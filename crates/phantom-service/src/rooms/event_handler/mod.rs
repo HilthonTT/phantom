@@ -179,7 +179,9 @@ pub async fn handle_incoming_pdu(
         return Err!(Request(NotFound("Room is unknown to this server.")));
     }
 
-    if self.services.metadata.is_disabled(room_id).await {
+    if self.services.metadata.is_disabled(room_id).await
+        || self.services.metadata.is_banned(room_id).await
+    {
         return Err!(Request(Forbidden(
             "Federation of this room is currently disabled on this server."
         )));

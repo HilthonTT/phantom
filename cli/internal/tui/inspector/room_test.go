@@ -1,6 +1,7 @@
 package inspector
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -108,5 +109,16 @@ func TestPrettyJSONIndentsOrKeepsWhatItCannotRead(t *testing.T) {
 	}
 	if got := PrettyJSON([]byte(`not json`)); got != "not json" {
 		t.Errorf("unreadable = %q", got)
+	}
+}
+
+func TestRetryingAfterAFailureBringsTheRowsBack(t *testing.T) {
+	r := room(t)
+	r.Fail(errors.New("timed out"))
+	r.StartLoading()
+	r.AddOlder(client.TimelinePage{}, time.Now())
+
+	if out := r.Render(true); strings.Contains(out, "timed out") {
+		t.Error("the inspector still shows the error of a fetch since retried")
 	}
 }

@@ -173,7 +173,7 @@ func (m Model) stopTyping() (Model, tea.Cmd) {
 func (m Model) joined(msg live.JoinedMsg) (tea.Model, tea.Cmd) {
 	if msg.Err != nil {
 		m.chat.SetStatus("could not join " + msg.Target)
-		m.ask(noAction, "Could not join "+msg.Target, msg.Err.Error())
+		m.notify("Could not join "+msg.Target, msg.Err.Error(), true)
 		return m, nil
 	}
 
@@ -187,7 +187,7 @@ func (m Model) joined(msg live.JoinedMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) left(msg live.LeftMsg) (tea.Model, tea.Cmd) {
 	if msg.Err != nil {
-		m.ask(noAction, "Could not leave "+msg.Name, msg.Err.Error())
+		m.notify("Could not leave "+msg.Name, msg.Err.Error(), true)
 	}
 
 	return m, nil

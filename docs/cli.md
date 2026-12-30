@@ -1,8 +1,7 @@
 # The admin console
 
 `phantom` is a terminal interface for looking at a running homeserver. It is a
-Go program under `cli/`, separate from the Rust workspace, and it is the piece
-of this project you can actually run today.
+Go program under `cli/`, separate from the Rust workspace.
 
 > **Sign in as an admin to see the server.** The sections are drawn from the
 > admin API (`/_phantom/admin/v1`) once an admin is signed in. Until then, and
@@ -16,8 +15,8 @@ just build          # or: cd cli && go build -o ../target/phantom ./cmd/phantom
 ./target/phantom
 ```
 
-There are no flags and no subcommands. Run with no arguments, it opens the
-console.
+It manages the server named by `--server`, or `$PHANTOM_SERVER`, and otherwise
+`http://localhost:8008`. That is the only flag, and there are no subcommands.
 
 The interface needs a terminal at least **80×24**. Below either dimension the
 panels cannot hold a row between their borders, so a warning is drawn instead
@@ -28,16 +27,17 @@ listing.
 ## The layout
 
 ```
-┌───────────┬──────────────────────────────────┬──────────────┐
-│           │  Rooms      │  Users             │              │
-│  SERVER   │─────────────┴────────────────────│   inspector  │
-│  Overview │  #general:phantom.chat           │              │
-│  Rooms    │  #ops:phantom.chat               │   Name  …    │
-│  Users    │  #random:phantom.chat            │   Members  … │
-│  …        │                                  │   Version  … │
-├───────────┴──────────────────────────────────┴──────────────┤
-│  tasks              │  selection      │  connection         │
-└─────────────────────────────────────────────────────────────┘
+╭─ phantom ─╮╭─ Rooms ─────────────────────────╮╭─ Inspector ──╮
+│  SERVER   ││  ROOM              MEMBERS      ││              │
+│  Overview ││▌ #general          12           ││  Name     …  │
+│  Rooms    ││  #ops              3            ││  Members  …  │
+│  Users    ││  #random           8            ││  Version  …  │
+│  …        ││                                 ││              │
+╰───────────╯╰─────────────────────────────────╯╰──────────────╯
+╭─ Tasks ───────────────────────────╮╭─ Connection ────────────╮
+│                                   ││                         │
+╰───────────────────────────────────╯╰─────────────────────────╯
+ ↑↓ move   enter actions   / filter          : command   ? help
 ```
 
 The arrangement is modelled on [superfile](https://github.com/yorukot/superfile).
@@ -45,11 +45,12 @@ Its panel-and-footer layout suits an admin console for the same reason it suits
 a file manager: several listings worth reading against each other, with the
 state of the session always in view underneath them.
 
-**The sidebar** down the left lists every section under its heading — `SERVER`
-(Overview, Rooms, Users, Federation, Media) and `OPERATIONS` (Tasks, Logs,
-Settings) — with a box at the top for filtering the list. Its width is fixed,
-since the section names are known; widening the terminal widens the listings
-rather than the furniture around them.
+**The sidebar** down the left lists every section under its heading: Chat; then
+`SERVER` (Overview, Services, API, Rooms, Users, Devices, Tokens, Federation,
+Appservices, Media); then `OPERATIONS` (Tasks, Reports, Audit, Logs, Settings).
+A box at the top filters the list. Its width is fixed, since the section names
+are known; widening the terminal widens the listings rather than the furniture
+around them.
 
 **The workspace** in the middle holds the listings. One listing is one tab, and
 up to **three** can be open side by side, so the rooms in one and the users in
@@ -60,17 +61,23 @@ rest keep their cursors where they were left.
 labelled field per line. It has no cursor of its own — it follows the
 workspace, the way superfile's preview pane follows the file panel.
 
-**The footer** is three boxes:
+**The footer** holds what is not about the listing:
 
 | Box | Shows |
 | :--- | :--- |
-| tasks | one entry per long-running operation, each with a progress bar and a cursor for picking one out |
-| selection | the two or three fields worth glancing at for whatever the cursor is on — deliberately overlapping the inspector, which is only drawn on a wide terminal |
-| connection | which homeserver the CLI is pointed at and whether it is answering |
+| tasks | one entry per long-running operation, with its progress and a cursor for picking one out |
+| summary | the two or three fields worth glancing at for the row under the cursor; drawn only when the terminal is too narrow for the inspector, which would repeat it |
+| connection | which homeserver the console is pointed at and whether it is answering |
 
-The connection box is the one that is not about the selection. Wherever the
-cursor is, it says what is being administered — which is what stops an
-operation being run against the wrong server.
+Wherever the cursor is, the connection box says what is being administered —
+which is what stops an operation being run against the wrong server.
+
+**The key line** at the very bottom names the keys that do something where the
+focus is, as many as fit, and the ones that work everywhere on its right.
+
+A panel whose list is longer than it is marks the place on its right edge. A
+dot before a state gives it a colour: green for fine, amber for worth a look,
+red for a problem.
 
 ## Keys
 
@@ -278,4 +285,4 @@ The packages, by what they draw:
 | `keymap` | every binding and its help text |
 | `theme` | palette and styles |
 | `resource` | the shapes the interface draws |
-| `sample` | placeholder data — **the one package to delete** when the admin API lands |
+| `sample` | the rows shown until an admin signs in |

@@ -1,41 +1,42 @@
 import Link from "next/link";
-import { GithubIcon } from "./github-icon";
 
 import { site } from "@/lib/site";
+import { GithubIcon } from "./github-icon";
 import { Logo } from "./logo";
+import { Search } from "./search";
 
 const links = [
-  { href: "/#features", label: "Features" },
-  { href: "/#sections", label: "Sections" },
   { href: "/docs/", label: "Docs" },
   { href: "/docs/admin-api/", label: "Admin API" },
+  { href: "/docs/status/", label: "Status" },
 ];
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/5 bg-ink-900/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5">
+    <header className="sticky top-0 z-40 border-b border-line bg-ink-900/90 backdrop-blur">
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-ink-900"
+      >
+        Skip to content
+      </a>
+      <div className="mx-auto flex h-14 max-w-[88rem] items-center gap-6 px-5">
         <Link href="/" aria-label="phantom home">
           <Logo />
         </Link>
-        <nav className="flex items-center gap-1 text-sm text-mist-300">
+        <nav aria-label="Site" className="hidden items-center gap-5 text-sm text-mist-300 sm:flex">
           {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className="hidden rounded-lg px-3 py-2 transition hover:bg-white/5 hover:text-white sm:block"
-            >
+            <Link key={l.href} href={l.href} className="transition hover:text-white">
               {l.label}
             </Link>
           ))}
-          <a
-            href={site.repo}
-            className="ml-2 flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 transition hover:border-white/25 hover:text-white"
-          >
-            <GithubIcon />
-            <span className="hidden sm:inline">GitHub</span>
-          </a>
         </nav>
+        <div className="ml-auto flex items-center gap-4">
+          <Search />
+          <a href={site.repo} aria-label="phantom on GitHub" className="text-mist-300 transition hover:text-white">
+            <GithubIcon />
+          </a>
+        </div>
       </div>
     </header>
   );

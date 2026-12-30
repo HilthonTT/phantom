@@ -44,7 +44,7 @@ chrono = "0.4.45"
 core_affinity = "0.8.3"
 cyborgtime = "2.1.1"
 either = { version = "1.19.0", features = ["serde"] }
-figment = { version = "0.10.19", default-features = false, features = ["env", "toml"] }
+figment = { version = "0.11.0", default-features = false, features = ["env", "toml"] }
 futures = "0.3.34"
 hash = "0.3.0"
 http = "1.5.0"
@@ -113,6 +113,6 @@ workspace = true
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
 const-str = { version = "1.1.0", optional = true }
 hardened_malloc-rs = { version = "0.1.2", optional = true, default-features = false, features = ["static", "gcc", "light"] }
-tikv-jemalloc-ctl = { version = "0.7.0", optional = true }
-tikv-jemalloc-sys = { version = "0.7.1", optional = true }
-tikv-jemallocator = { version = "0.7.0", optional = true }
+tikv-jemalloc-ctl = { version = "0.8.0", optional = true }
+tikv-jemalloc-sys = { version = "0.8.0", optional = true }
+tikv-jemallocator = { version = "0.8.0", optional = true }

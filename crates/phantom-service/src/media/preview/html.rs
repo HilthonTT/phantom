@@ -1,6 +1,6 @@
 use phantom_core::{Err, Result, implement};
 #[cfg(feature = "url_preview")]
-use phantom_core::{debug_warn, err};
+use phantom_core::{debug, debug_warn};
 use reqwest::Url;
 
 use super::UrlPreviewData;
@@ -40,14 +40,18 @@ pub(super) async fn download_html(
         .filter(|image| !image.is_empty())
         .or_else(|| twitter("twitter:image"))
         .or_else(|| twitter("twitter:image:src"))
-        .map(|image| url.join(image))
-        .transpose()
-        .map_err(|e| err!(Request(Unknown("Invalid preview image URL: {e}"))))?
+        .and_then(|image| url.join(image).ok())
         .filter(|image_url| ["http", "https"].contains(&image_url.scheme()));
 
     let mut data = match image_url {
         None => UrlPreviewData::default(),
-        Some(image_url) => self.preview_image(&image_url).await?,
+        // The page has more to show than its image, which may be on a host
+        // that is gone or not allowed.
+        Some(image_url) => self
+            .preview_image(&image_url)
+            .await
+            .inspect_err(|e| debug!(%image_url, "Leaving out the preview image: {e}"))
+            .unwrap_or_default(),
     };
 
     if let Some(obj) = html.opengraph.videos.first()

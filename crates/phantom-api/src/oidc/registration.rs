@@ -217,7 +217,7 @@ fn validate_web_redirect(url: &Url, base: Option<&str>) -> Result<(), DcrError> 
     }
 }
 
-fn is_loopback(url: &Url) -> bool {
+pub(super) fn is_loopback(url: &Url) -> bool {
     match url.host() {
         Some(Host::Domain(domain)) => domain == "localhost",
         Some(Host::Ipv4(ip)) => ip.is_loopback(),

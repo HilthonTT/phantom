@@ -138,34 +138,39 @@ async fn auth_chain_for_bucket(
         return Ok(cached.to_vec());
     }
 
-    let bucket_cache: Vec<_> = bucket
+    let chains: Vec<(Vec<ShortEventId>, bool)> = bucket
         .into_iter()
         .try_stream()
         .broad_and_then(|(shortid, event_id)| async move {
             if let Ok(cached) = self.cached_auth_chain(&[shortid]).await {
-                return Ok(cached.to_vec());
+                return Ok((cached.to_vec(), true));
             }
 
-            let auth_chain = self.auth_chain_for_event(room_id, event_id).await?;
-            self.cache_auth_chain(vec![shortid], auth_chain.iter().copied());
+            let (auth_chain, complete) = self.auth_chain_for_event(room_id, event_id).await?;
+            if complete {
+                self.cache_auth_chain(vec![shortid], auth_chain.iter().copied());
+            }
+
             debug!(
                 ?event_id,
                 elapsed = ?started.elapsed(),
                 "Cache missed event"
             );
 
-            Ok(auth_chain)
+            Ok((auth_chain, complete))
         })
         .try_collect()
-        .map_ok(|bucket_cache: Vec<_>| bucket_cache.into_iter().flatten().collect())
-        .map_ok(|mut bucket_cache: Vec<_>| {
-            bucket_cache.sort_unstable();
-            bucket_cache.dedup();
-            bucket_cache
-        })
         .await?;
 
-    self.cache_auth_chain(bucket_key, bucket_cache.iter().copied());
+    let complete = chains.iter().all(|(_, complete)| *complete);
+    let mut bucket_cache: Vec<_> = chains.into_iter().flat_map(at!(0)).collect();
+    bucket_cache.sort_unstable();
+    bucket_cache.dedup();
+
+    if complete {
+        self.cache_auth_chain(bucket_key, bucket_cache.iter().copied());
+    }
+
     debug!(
         bucket_cache_length = ?bucket_cache.len(),
         elapsed = ?started.elapsed(),
@@ -175,13 +180,17 @@ async fn auth_chain_for_bucket(
     Ok(bucket_cache)
 }
 
+/// An event's auth chain, and whether every event in it was at hand. One with
+/// events missing lacks their ancestors too, and must not be cached: they may
+/// yet arrive.
 #[implement(Service)]
 #[tracing::instrument(name = "event", level = "trace", skip(self, room_id))]
 async fn auth_chain_for_event(
     &self,
     room_id: &RoomId,
     event_id: &EventId,
-) -> Result<Vec<ShortEventId>> {
+) -> Result<(Vec<ShortEventId>, bool)> {
+    let mut complete = true;
     let mut todo: VecDeque<_> = [event_id.to_owned()].into();
     let mut found = HashSet::new();
 
@@ -190,6 +199,7 @@ async fn auth_chain_for_event(
 
         match self.services.timeline.get_pdu(&event_id).await {
             Err(e) => {
+                complete = false;
                 debug_error!(?event_id, ?e, "Could not find pdu mentioned in auth events");
             }
             Ok(pdu) => {
@@ -223,7 +233,7 @@ async fn auth_chain_for_event(
         }
     }
 
-    Ok(found.into_iter().collect())
+    Ok((found.into_iter().collect(), complete))
 }
 
 #[implement(Service)]

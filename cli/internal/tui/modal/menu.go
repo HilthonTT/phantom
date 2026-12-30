@@ -44,13 +44,12 @@ func (m MenuModel) Render(width, height int) string {
 			break
 		}
 
-		line := "    " + choice
-		style := m.theme.ModalHint
+		line := panel.Pad("  "+choice, max(p.ContentWidth()-1, 0))
 		if i == m.cursor {
-			line = "  " + m.glyphs.Cursor + " " + choice
-			style = m.theme.ModalTitle
+			p.AddLine(m.theme.Bar.Render(m.glyphs.Bar) + m.theme.RowSelected.Bold(true).Render(line))
+			continue
 		}
-		p.AddLine(style.Render(panel.Pad(panel.Truncate(line, p.ContentWidth()), p.ContentWidth())))
+		p.AddLine(m.theme.Modal.Render(" " + line))
 	}
 
 	p.SetInfo("enter chooses · esc closes")

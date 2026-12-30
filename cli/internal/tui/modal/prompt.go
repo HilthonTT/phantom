@@ -11,47 +11,50 @@ import (
 )
 
 const (
-	promptWidth  = 66
-	promptHeight = 12
+	promptWidth  = 72
+	promptHeight = 14
 )
 
+// Command is one the prompt runs: its name, the arguments it takes, and what
+// it does.
 type Command struct {
-	Name  string
-	Usage string
+	Name string
+	Args string
+	Does string
 }
 
 func Commands() []Command {
 	return []Command{
-		{Name: "user", Usage: "user <id>                  open a user's record"},
-		{Name: "room", Usage: "room <id|#alias>           open a room's record"},
-		{Name: "inspect", Usage: "inspect <id|#alias>        inspect a room's state and graph"},
-		{Name: "passwd", Usage: "passwd <user>              set a user's password"},
-		{Name: "admin", Usage: "admin <user>               make a user an admin"},
-		{Name: "unadmin", Usage: "unadmin <user>             revoke a user's admin"},
-		{Name: "deactivate", Usage: "deactivate <user> [erase]  deactivate an account"},
-		{Name: "reactivate", Usage: "reactivate <user>          reactivate with a new password"},
-		{Name: "token", Usage: "token [uses] [days] [tok]  create a registration token"},
-		{Name: "revoke", Usage: "revoke <token>             revoke a registration token"},
-		{Name: "ban", Usage: "ban <room>                 stop local users joining"},
-		{Name: "unban", Usage: "unban <room>               lift a room's ban"},
-		{Name: "shutdown", Usage: "shutdown <room>            evict a room's local members"},
-		{Name: "purge", Usage: "purge <room>               delete a room and its data"},
-		{Name: "rmmedia", Usage: "rmmedia <mxc://…>          delete a stored file"},
-		{Name: "purgemedia", Usage: "purgemedia <server>        delete a server's cached media"},
-		{Name: "block", Usage: "block <server>             refuse a server's federation"},
-		{Name: "unblock", Usage: "unblock <server>           lift a server's block"},
-		{Name: "quarantine", Usage: "quarantine <mxc://…>       stop serving a file"},
-		{Name: "unquarantine", Usage: "unquarantine <mxc://…>     serve a file again"},
-		{Name: "purgehistory", Usage: "purgehistory <room> <days> delete old remote messages"},
-		{Name: "cleanmedia", Usage: "cleanmedia remote|local <d> delete media older than d days"},
-		{Name: "dismiss", Usage: "dismiss <report id>        close an abuse report"},
-		{Name: "cancel", Usage: "cancel <task id>           stop a running task"},
-		{Name: "reload", Usage: "reload                     re-read the config"},
-		{Name: "backup", Usage: "backup                     back the database up"},
-		{Name: "join", Usage: "join <#alias|!id>          join a room and open it"},
-		{Name: "leave", Usage: "leave                      leave the open room"},
-		{Name: "login", Usage: "login                      sign in to the server"},
-		{Name: "logout", Usage: "logout                     sign out and forget the session"},
+		{Name: "user", Args: "<id>", Does: "open a user's record"},
+		{Name: "room", Args: "<id|#alias>", Does: "open a room's record"},
+		{Name: "inspect", Args: "<id|#alias>", Does: "inspect a room's state and graph"},
+		{Name: "passwd", Args: "<user>", Does: "set a user's password"},
+		{Name: "admin", Args: "<user>", Does: "make a user an admin"},
+		{Name: "unadmin", Args: "<user>", Does: "revoke a user's admin"},
+		{Name: "deactivate", Args: "<user> [erase]", Does: "deactivate an account"},
+		{Name: "reactivate", Args: "<user>", Does: "reactivate with a new password"},
+		{Name: "token", Args: "[uses] [days] [tok]", Does: "create a registration token"},
+		{Name: "revoke", Args: "<token>", Does: "revoke a registration token"},
+		{Name: "ban", Args: "<room>", Does: "stop local users joining"},
+		{Name: "unban", Args: "<room>", Does: "lift a room's ban"},
+		{Name: "shutdown", Args: "<room>", Does: "evict a room's local members"},
+		{Name: "purge", Args: "<room>", Does: "delete a room and its data"},
+		{Name: "rmmedia", Args: "<mxc://…>", Does: "delete a stored file"},
+		{Name: "purgemedia", Args: "<server>", Does: "delete a server's cached media"},
+		{Name: "block", Args: "<server>", Does: "refuse a server's federation"},
+		{Name: "unblock", Args: "<server>", Does: "lift a server's block"},
+		{Name: "quarantine", Args: "<mxc://…>", Does: "stop serving a file"},
+		{Name: "unquarantine", Args: "<mxc://…>", Does: "serve a file again"},
+		{Name: "purgehistory", Args: "<room> <days>", Does: "delete old remote messages"},
+		{Name: "cleanmedia", Args: "remote|local <d>", Does: "delete media older than d days"},
+		{Name: "dismiss", Args: "<report id>", Does: "close an abuse report"},
+		{Name: "cancel", Args: "<task id>", Does: "stop a running task"},
+		{Name: "reload", Does: "re-read the config"},
+		{Name: "backup", Does: "back the database up"},
+		{Name: "join", Args: "<#alias|!id>", Does: "join a room and open it"},
+		{Name: "leave", Does: "leave the open room"},
+		{Name: "login", Does: "sign in to the server"},
+		{Name: "logout", Does: "sign out and forget the session"},
 	}
 }
 
@@ -121,10 +124,21 @@ func (m PromptModel) Render(width, height int) string {
 		if p.Remaining() == 0 {
 			break
 		}
-		p.AddLine(m.theme.ModalHint.Render("  " + panel.Truncate(c.Usage, p.ContentWidth()-2)))
+		p.AddLine(m.usage(c, p.ContentWidth()))
 	}
 
 	p.SetInfo("enter runs · esc closes")
 
 	return p.Render()
+}
+
+// argsColumn is wide enough for the longest name with its arguments.
+const argsColumn = 28
+
+func (m PromptModel) usage(c Command, width int) string {
+	args := panel.Pad(" "+c.Args, max(argsColumn-panel.Width(c.Name), 0))
+
+	return panel.Truncate(m.theme.Hotkey.Render("  "+c.Name)+
+		m.theme.ModalHint.Render(args)+
+		m.theme.Modal.Render(" "+c.Does), width)
 }

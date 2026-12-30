@@ -149,7 +149,9 @@ func (r Room) Loading() bool { return r.loading }
 // Older is where the timeline's next page starts, empty when there is none.
 func (r Room) Older() string { return r.next }
 
-func (r *Room) StartLoading() { r.loading = true }
+// StartLoading marks a fetch under way, and drops the error of the last one
+// so that the rows it hid come back.
+func (r *Room) StartLoading() { r.loading, r.err = true, "" }
 
 func (r Room) Tab() RoomTab { return r.tab }
 
@@ -181,7 +183,7 @@ func (r Room) Selected() (resource.Row, bool) {
 
 	item := items[r.cursor[r.tab]]
 
-	return resource.Row{Cells: item.Cells, State: item.State, Detail: item.Detail}, true
+	return resource.Row{Cells: item.Cells, State: item.State, Detail: item.Detail}.Printable(), true
 }
 
 // Extremities is how many forward extremities the room has.
@@ -194,7 +196,7 @@ func (r Room) listHeight() int { return max(r.height-2-headerLines, 1) }
 
 func (r Room) Render(focused bool) string {
 	p := panel.New(r.theme.PanelConfig(r.width, r.height, focused))
-	p.SetTitle("Room · " + r.title)
+	p.SetTitle("Room " + r.glyphs.Arrow + " " + r.title)
 	width := p.ContentWidth()
 
 	p.AddLine(r.summary(width))
@@ -290,7 +292,7 @@ func (r Room) row(cells []string, width int, cursor string) string {
 	for i, c := range cols {
 		cell := ""
 		if i < len(cells) {
-			cell = cells[i]
+			cell = resource.Line(cells[i])
 		}
 		w := c.width
 		if w == 0 {
@@ -319,7 +321,8 @@ func (r Room) lines(width int) []line {
 		selected := i == r.cursor[r.tab]
 
 		if selected {
-			out = append(out, line{r.theme.RowSelected.Render(r.row(item.Cells, width, r.glyphs.Cursor)), true})
+			text := panel.Pad(r.row(item.Cells, width, " "), width)
+			out = append(out, line{r.theme.Bar.Render(r.glyphs.Bar) + r.theme.RowSelected.Render(text[1:]), true})
 		} else {
 			out = append(out, line{r.theme.ForState(item.State).Render(r.row(item.Cells, width, " ")), false})
 		}

@@ -1,8 +1,12 @@
 package theme
 
 type Glyphs struct {
-	Cursor  string
+	Cursor string
+	// Bar marks a selected row at its left edge.
+	Bar string
+	// Marked is a row marked for a bulk action; Dot is a state or presence.
 	Marked  string
+	Dot     string
 	Bullet  string
 	Divider string
 	Arrow   string
@@ -20,6 +24,7 @@ type Glyphs struct {
 	Task      string
 	Report    string
 	Log       string
+	Audit     string
 	Config    string
 	Chat      string
 
@@ -35,7 +40,9 @@ type Glyphs struct {
 func UnicodeGlyphs() Glyphs {
 	return Glyphs{
 		Cursor:  "▸",
-		Marked:  "●",
+		Bar:     "▌",
+		Marked:  "✓",
+		Dot:     "●",
 		Bullet:  "·",
 		Divider: "─",
 		Arrow:   "›",
@@ -53,6 +60,7 @@ func UnicodeGlyphs() Glyphs {
 		Task:      "⧗",
 		Report:    "⚑",
 		Log:       "≡",
+		Audit:     "✎",
 		Config:    "⚙",
 		Chat:      "◧",
 
@@ -61,15 +69,17 @@ func UnicodeGlyphs() Glyphs {
 		Failed:  "✖",
 		Held:    "⏸",
 
-		ProgressFull:  '█',
-		ProgressEmpty: '░',
+		ProgressFull:  '━',
+		ProgressEmpty: '─',
 	}
 }
 
 func ASCIIGlyphs() Glyphs {
 	return Glyphs{
 		Cursor:  ">",
-		Marked:  "*",
+		Bar:     ">",
+		Marked:  "x",
+		Dot:     "*",
 		Bullet:  "-",
 		Divider: "-",
 		Arrow:   ">",
@@ -87,6 +97,7 @@ func ASCIIGlyphs() Glyphs {
 		Task:      "!",
 		Report:    "?",
 		Log:       "=",
+		Audit:     ":",
 		Config:    "+",
 		Chat:      "\"",
 

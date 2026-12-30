@@ -464,10 +464,11 @@ async fn appservice_wants(&self, pdu: &PduEvent, appservice: &RegistrationInfo) 
     }
 
     let is_own_membership = pdu.kind == TimelineEventType::RoomMember
-        && pdu
-            .state_key
-            .as_deref()
-            .is_some_and(|state_key| state_key == appservice.registration.sender_localpart);
+        && pdu.state_key.as_deref().is_some_and(|state_key| {
+            appservice
+                .sender_user(self.services.server_state.server_name())
+                .is_ok_and(|bot| bot == state_key)
+        });
 
     if is_own_membership {
         return true;
