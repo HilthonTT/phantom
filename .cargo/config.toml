@@ -1,0 +1,6 @@
+# hardened_malloc's own makefile builds with -Werror, and gcc 15 added a
+# warning its chacha.c trips, so the `hardened_malloc` feature stops building
+# with a recent compiler. This turns that switch off; other C code ignores it.
+# Forced, because `make check` hands cargo a MAKEFLAGS of its own.
+[env]
+MAKEFLAGS = { value = "CONFIG_WERROR=false", force = true }
